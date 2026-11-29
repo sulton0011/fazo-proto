@@ -172,7 +172,8 @@ enum CommunityBadgeKind {
 message CommunityBadge {
     CommunityBadgeKind kind = 1 [json_name = "kind"];
     string value            = 2 [json_name = "value"];
-    // Unix seconds when the badge ends (or ended).
+    // Bought badges are forever: 253402300799 (9999-12-31). Kept as a
+    // timestamp so "expires_at > now" readers keep working.
     int64 expires_at        = 3 [json_name = "expires_at"];
 }
 

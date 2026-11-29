@@ -311,6 +311,7 @@ message CommunityErrorDetail {
 
 // ── Community badge ──────────────────────────────────────────────────────
 
+// One-time plan "community_badge_forever" (months / days are 0).
 message CommunityBadgePlan {
     string id    = 1 [json_name = "id"];
     int32 months = 2 [json_name = "months"];
@@ -328,9 +329,12 @@ message GetCommunityBadgeOfferResponse {
     // The stored choice, also when expired (so a renewal keeps it); unset
     // when never bought.
     CommunityBadge badge              = 2 [json_name = "badge"];
+    // The community owns the badge (one-time purchase, forever).
     bool active                       = 3 [json_name = "active"];
-    // The caller is the owner (only the owner may buy or change it).
+    // The caller is the owner and the badge is not bought yet.
     bool can_buy                      = 4 [json_name = "can_buy"];
+    // The caller is the owner (may buy once, then change the mark freely).
+    bool is_owner                     = 5 [json_name = "is_owner"];
 }
 
 message BuyCommunityBadgeRequest {
