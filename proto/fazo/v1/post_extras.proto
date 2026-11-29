@@ -155,9 +155,13 @@ message CommunityInfo {
 // What a community badge shows.
 enum CommunityBadgeKind {
     COMMUNITY_BADGE_KIND_UNSPECIFIED = 0;
-    // The verified-style tick. value: style id, empty = classic. Styles:
-    // blue, gold, green, purple, red, mono, gradient, shimmer (animated),
-    // sparkle (animated), star, star_gold. Unknown ids render as classic.
+    // The verified-style tick. value: style id, empty = classic. 80 styles
+    // (whitelist: fazo-service community_tick_styles.go): the classic 12
+    // (blue, gold, green, purple, red, mono, gradient, shimmer, sparkle,
+    // star, star_gold), stars "<star5|star6|star8|starround|burst|shooting|
+    // double>.<color>", shapes "<circle|square|shield|hexagon|diamond|heart|
+    // crown|rosette|medal>.<color>" and themed glyph seals "icon.<name>".
+    // Ids are stable. Unknown ids render as classic.
     COMMUNITY_BADGE_KIND_TICK        = 1;
     // value: one emoji (ZWJ sequences allowed), at most 24 characters.
     // Clients play it animated when they have an animation for it.
