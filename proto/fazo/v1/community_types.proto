@@ -206,6 +206,10 @@ message UpdateCommunitySettingsRequest {
     optional int32 slow_mode_seconds = 4 [json_name = "slow_mode_seconds"];
     CommunityPermissions permissions = 5 [json_name = "permissions"];
     optional bool is_public          = 6 [json_name = "is_public"];
+    // New community photo: a ready photo (FileService upload, file_type
+    // photo) uploaded by the caller. Owner only. Replaces the avatar
+    // (Post.media becomes this one file).
+    optional string avatar_file_id   = 7 [json_name = "avatar_file_id"];
 }
 
 message UpdateCommunitySettingsResponse {

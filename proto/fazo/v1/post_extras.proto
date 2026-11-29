@@ -155,7 +155,9 @@ message CommunityInfo {
 // What a community badge shows.
 enum CommunityBadgeKind {
     COMMUNITY_BADGE_KIND_UNSPECIFIED = 0;
-    // The verified-style tick; value is empty.
+    // The verified-style tick. value: style id, empty = classic. Styles:
+    // blue, gold, green, purple, red, mono, gradient, shimmer (animated),
+    // sparkle (animated), star, star_gold. Unknown ids render as classic.
     COMMUNITY_BADGE_KIND_TICK        = 1;
     // value: one emoji (ZWJ sequences allowed), at most 24 characters.
     // Clients play it animated when they have an animation for it.
