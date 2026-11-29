@@ -39,6 +39,9 @@ enum WalletTxKind {
     WALLET_TX_KIND_PROMOTE_AD    = 12;
     // Job ad posting fee (amount < 0; ref_id = ad id, note = type).
     WALLET_TX_KIND_JOB_POST      = 13;
+    // Community badge bought (amount < 0; ref_id = community post id,
+    // note = plan id).
+    WALLET_TX_KIND_BUY_COMMUNITY_BADGE = 14;
 }
 
 message Wallet {

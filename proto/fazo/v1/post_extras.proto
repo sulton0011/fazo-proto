@@ -146,6 +146,32 @@ message CommunityInfo {
     int64 muted_until                     = 19 [json_name = "muted_until"];
     // The caller is banned from this community (cannot join / write).
     bool is_banned                        = 20 [json_name = "is_banned"];
+    // Bought mark shown after the name (00059). Set only while active
+    // (expires_at > now); unset when never bought or expired. Filled
+    // everywhere a community is returned. Independent of is_official.
+    CommunityBadge badge                  = 21 [json_name = "badge"];
+}
+
+// What a community badge shows.
+enum CommunityBadgeKind {
+    COMMUNITY_BADGE_KIND_UNSPECIFIED = 0;
+    // The verified-style tick; value is empty.
+    COMMUNITY_BADGE_KIND_TICK        = 1;
+    // value: one emoji (ZWJ sequences allowed), at most 24 characters.
+    // Clients play it animated when they have an animation for it.
+    COMMUNITY_BADGE_KIND_EMOJI       = 2;
+    // value: a Fazo original sticker id ("os0".."os99"), as for the
+    // Premium username sticker.
+    COMMUNITY_BADGE_KIND_STICKER     = 3;
+    // value: a gift_catalog id the owner owns (animated gift sticker).
+    COMMUNITY_BADGE_KIND_GIFT        = 4;
+}
+
+message CommunityBadge {
+    CommunityBadgeKind kind = 1 [json_name = "kind"];
+    string value            = 2 [json_name = "value"];
+    // Unix seconds when the badge ends (or ended).
+    int64 expires_at        = 3 [json_name = "expires_at"];
 }
 
 enum CommunityKind {

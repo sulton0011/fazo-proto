@@ -154,4 +154,30 @@ service CommunityService {
             body: "*"
         };
     }
+
+    // ── Community badge (owner buys a mark after the name for Zenit) ──
+
+    // Plans and the stored badge (even when expired) for the owner screen.
+    rpc GetCommunityBadgeOffer(GetCommunityBadgeOfferRequest) returns (GetCommunityBadgeOfferResponse) {
+        option (google.api.http) = {
+            get: "/v1/communities/{post_id}/badge"
+        };
+    }
+
+    // Owner only. Charges the plan price (wallet token + idempotency key)
+    // and extends the expiry from max(now, current expiry).
+    rpc BuyCommunityBadge(BuyCommunityBadgeRequest) returns (BuyCommunityBadgeResponse) {
+        option (google.api.http) = {
+            post: "/v1/communities/{post_id}/badge/buy"
+            body: "*"
+        };
+    }
+
+    // Owner only, free while the badge is active: changes the mark.
+    rpc SetCommunityBadge(SetCommunityBadgeRequest) returns (SetCommunityBadgeResponse) {
+        option (google.api.http) = {
+            patch: "/v1/communities/{post_id}/badge"
+            body: "*"
+        };
+    }
 }

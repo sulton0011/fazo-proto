@@ -4,6 +4,7 @@ package fazo.v1;
 
 import "fazo/v1/post_extras.proto";
 import "fazo/v1/post_types.proto";
+import "fazo/v1/wallet_types.proto";
 
 option go_package = "fazo-service/gen/fazo/v1;fazov1";
 
@@ -302,4 +303,56 @@ message CommunityErrorDetail {
     int64 muted_until           = 3 [json_name = "muted_until"];
     // SLOW_MODE: the group's slow mode step.
     int32 slow_mode_seconds     = 4 [json_name = "slow_mode_seconds"];
+}
+
+// ── Community badge ──────────────────────────────────────────────────────
+
+message CommunityBadgePlan {
+    string id    = 1 [json_name = "id"];
+    int32 months = 2 [json_name = "months"];
+    int32 days   = 3 [json_name = "days"];
+    // Zenit.
+    int64 price  = 4 [json_name = "price"];
+}
+
+message GetCommunityBadgeOfferRequest {
+    string post_id = 1 [json_name = "post_id"];
+}
+
+message GetCommunityBadgeOfferResponse {
+    repeated CommunityBadgePlan plans = 1 [json_name = "plans"];
+    // The stored choice, also when expired (so a renewal keeps it); unset
+    // when never bought.
+    CommunityBadge badge              = 2 [json_name = "badge"];
+    bool active                       = 3 [json_name = "active"];
+    // The caller is the owner (only the owner may buy or change it).
+    bool can_buy                      = 4 [json_name = "can_buy"];
+}
+
+message BuyCommunityBadgeRequest {
+    string post_id         = 1 [json_name = "post_id"];
+    string plan_id         = 2 [json_name = "plan_id"];
+    // The mark to show. UNSPECIFIED keeps the stored choice (renewal), or
+    // the tick when there is none.
+    CommunityBadgeKind kind = 3 [json_name = "kind"];
+    string value           = 4 [json_name = "value"];
+    string wallet_token    = 5 [json_name = "wallet_token"];
+    // Client-generated, unique per purchase attempt; a retry with the same
+    // key returns the first result instead of charging again.
+    string idempotency_key = 6 [json_name = "idempotency_key"];
+}
+
+message BuyCommunityBadgeResponse {
+    CommunityBadge badge = 1 [json_name = "badge"];
+    Wallet wallet        = 2 [json_name = "wallet"];
+}
+
+message SetCommunityBadgeRequest {
+    string post_id          = 1 [json_name = "post_id"];
+    CommunityBadgeKind kind = 2 [json_name = "kind"];
+    string value            = 3 [json_name = "value"];
+}
+
+message SetCommunityBadgeResponse {
+    CommunityBadge badge = 1 [json_name = "badge"];
 }
