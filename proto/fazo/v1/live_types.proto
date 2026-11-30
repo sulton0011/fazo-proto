@@ -1,0 +1,89 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Live video broadcasts. Media flows through a self-hosted LiveKit SFU:
+// fazo-service only keeps the registry of who is live and issues LiveKit
+// access tokens. Comments and hearts travel over the LiveKit data channel
+// (JSON, see docs/api/live.md); the server never sees them.
+
+enum LiveStatus {
+    LIVE_STATUS_UNSPECIFIED = 0;
+    LIVE_STATUS_LIVE        = 1;
+    LIVE_STATUS_ENDED       = 2;
+}
+
+message LiveHost {
+    string user_id    = 1 [json_name = "user_id"];
+    string username   = 2 [json_name = "username"];
+    string full_name  = 3 [json_name = "full_name"];
+    string avatar_url = 4 [json_name = "avatar_url"];
+}
+
+message LiveStream {
+    string id            = 1 [json_name = "id"];
+    LiveHost host        = 2 [json_name = "host"];
+    string title         = 3 [json_name = "title"];
+    LiveStatus status    = 4 [json_name = "status"];
+    int64 started_at     = 5 [json_name = "started_at"];
+    int64 ended_at       = 6 [json_name = "ended_at"];
+    // Viewers with a heartbeat in the last 45 s (host excluded).
+    int32 viewer_count   = 7 [json_name = "viewer_count"];
+    // Peak viewer_count seen during the broadcast.
+    int32 peak_viewers   = 8 [json_name = "peak_viewers"];
+    // The caller follows the host (ordering hint for the media page row).
+    bool followed        = 9 [json_name = "followed"];
+}
+
+// Where and how to connect with livekit_client.
+message LiveConnection {
+    string url   = 1 [json_name = "url"];   // wss://live.fazo.live
+    string token = 2 [json_name = "token"]; // LiveKit access token (JWT)
+    string room  = 3 [json_name = "room"];
+}
+
+message StartLiveRequest {
+    string title = 1 [json_name = "title"]; // 0..80 chars, trimmed
+}
+message StartLiveResponse {
+    LiveStream live           = 1 [json_name = "live"];
+    LiveConnection connection = 2 [json_name = "connection"]; // can publish
+}
+
+message EndLiveRequest {
+    string live_id = 1 [json_name = "live_id"];
+}
+message EndLiveResponse {
+    LiveStream live = 1 [json_name = "live"];
+}
+
+message ListLivesRequest {
+    int32 limit = 1 [json_name = "limit"]; // default 30, max 50
+}
+message ListLivesResponse {
+    // Followed hosts first, then by viewer_count desc, started_at desc.
+    // Never includes the caller's own broadcast.
+    repeated LiveStream lives = 1 [json_name = "lives"];
+}
+
+message JoinLiveRequest {
+    string live_id = 1 [json_name = "live_id"];
+}
+message JoinLiveResponse {
+    LiveStream live           = 1 [json_name = "live"];
+    LiveConnection connection = 2 [json_name = "connection"]; // subscribe + data
+}
+
+message LiveHeartbeatRequest {
+    string live_id = 1 [json_name = "live_id"];
+}
+message LiveHeartbeatResponse {
+    LiveStream live = 1 [json_name = "live"]; // fresh viewer_count / status
+}
+
+message LeaveLiveRequest {
+    string live_id = 1 [json_name = "live_id"];
+}
+message LeaveLiveResponse {}

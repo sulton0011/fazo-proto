@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/live_types.proto";
+import "google/api/annotations.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Live broadcasts (see live_types.proto). Every RPC needs a JWT. When the
+// LiveKit server is not configured every RPC answers UNAVAILABLE.
+service LiveService {
+    rpc StartLive(StartLiveRequest) returns (StartLiveResponse) {
+        option (google.api.http) = { post: "/v1/lives" body: "*" };
+    }
+    rpc EndLive(EndLiveRequest) returns (EndLiveResponse) {
+        option (google.api.http) = { post: "/v1/lives/{live_id}/end" body: "*" };
+    }
+    rpc ListLives(ListLivesRequest) returns (ListLivesResponse) {
+        option (google.api.http) = { get: "/v1/lives" };
+    }
+    rpc JoinLive(JoinLiveRequest) returns (JoinLiveResponse) {
+        option (google.api.http) = { post: "/v1/lives/{live_id}/join" body: "*" };
+    }
+    rpc LiveHeartbeat(LiveHeartbeatRequest) returns (LiveHeartbeatResponse) {
+        option (google.api.http) = { post: "/v1/lives/{live_id}/heartbeat" body: "*" };
+    }
+    rpc LeaveLive(LeaveLiveRequest) returns (LeaveLiveResponse) {
+        option (google.api.http) = { post: "/v1/lives/{live_id}/leave" body: "*" };
+    }
+}
