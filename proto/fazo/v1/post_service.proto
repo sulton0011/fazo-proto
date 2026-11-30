@@ -86,4 +86,25 @@ service PostService {
             get: "/v1/feed"
         };
     }
+
+    // Boost packages for the caller's post and its running boost.
+    rpc GetPostBoostOffer(GetPostBoostOfferRequest) returns (GetPostBoostOfferResponse) {
+        option (google.api.http) = {
+            get: "/v1/posts/{post_id}/boost"
+        };
+    }
+
+    // Pays Zenit to show the post (sponsored) to more real users.
+    rpc BoostPost(BoostPostRequest) returns (BoostPostResponse) {
+        option (google.api.http) = {
+            post: "/v1/posts/{post_id}/boost"
+            body: "*"
+        };
+    }
+
+    rpc ListMyPostBoosts(ListMyPostBoostsRequest) returns (ListMyPostBoostsResponse) {
+        option (google.api.http) = {
+            get: "/v1/me/boosts"
+        };
+    }
 }

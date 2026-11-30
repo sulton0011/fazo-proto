@@ -5,6 +5,7 @@ package fazo.v1;
 import "fazo/v1/file_types.proto";
 import "fazo/v1/post_access_request_types.proto";
 import "fazo/v1/post_extras.proto";
+import "fazo/v1/wallet_types.proto";
 
 option go_package = "fazo-service/gen/fazo/v1;fazov1";
 
@@ -58,6 +59,11 @@ message Post {
 
     // ── Global community fields (POST_TYPE_GLOBAL_CHAT only) ──
     CommunityInfo community          = 29 [json_name = "community"];
+
+    // ── Boost ──
+    // Set only in GetFeed: this post is placed by a paid/admin boost, the app
+    // shows a "Reklama" (sponsored) label. Its views and likes stay real.
+    bool sponsored                   = 30 [json_name = "sponsored"];
 }
 
 message CreatePostRequest {
@@ -169,4 +175,76 @@ message GetFeedRequest {
 message GetFeedResponse {
     repeated Post posts = 1 [json_name = "posts"];
     string next_cursor  = 2 [json_name = "next_cursor"];
+}
+
+// ── Boost (PostService.GetPostBoostOffer / BoostPost / ListMyPostBoosts) ──
+// A boost buys reach, not numbers: the post is placed, labelled sponsored,
+// in other users' FOR_YOU feeds until `target_views` real users have seen it
+// (or 7 days pass). The unused part is refunded in Zenit when it ends early.
+
+enum PostBoostStatus {
+    POST_BOOST_STATUS_UNSPECIFIED = 0;
+    POST_BOOST_STATUS_ACTIVE      = 1;
+    // target_views reached.
+    POST_BOOST_STATUS_COMPLETED   = 2;
+    // Stopped by an admin or ran out of time; the unused part was refunded.
+    POST_BOOST_STATUS_ENDED       = 3;
+}
+
+message PostBoostPackage {
+    string id          = 1 [json_name = "id"];
+    int32 target_views = 2 [json_name = "target_views"];
+    int64 price        = 3 [json_name = "price"];   // Zenit
+    int32 days         = 4 [json_name = "days"];    // delivery window
+}
+
+message PostBoost {
+    string id             = 1 [json_name = "id"];
+    string post_id        = 2 [json_name = "post_id"];
+    PostBoostStatus status = 3 [json_name = "status"];
+    int32 target_views    = 4 [json_name = "target_views"];
+    // Real users who saw the post through the boost so far.
+    int32 delivered_views = 5 [json_name = "delivered_views"];
+    int64 price           = 6 [json_name = "price"];     // Zenit paid (0 = admin boost)
+    int64 refunded        = 7 [json_name = "refunded"];  // Zenit returned for unused views
+    int64 created_at      = 8 [json_name = "created_at"];
+    int64 ends_at         = 9 [json_name = "ends_at"];
+    // Sponsored placements served (shown in the feed), >= delivered_views.
+    int32 impressions     = 10 [json_name = "impressions"];
+}
+
+message GetPostBoostOfferRequest {
+    string post_id = 1 [json_name = "post_id"];
+}
+
+message GetPostBoostOfferResponse {
+    repeated PostBoostPackage packages = 1 [json_name = "packages"];
+    // Owner of a public, live media post with no running boost.
+    bool can_boost = 2 [json_name = "can_boost"];
+    // Running boost, if any (owner only).
+    PostBoost active = 3 [json_name = "active"];
+    // Why can_boost is false: "not_owner", "not_public", "not_media", "active".
+    string reason = 4 [json_name = "reason"];
+}
+
+message BoostPostRequest {
+    string post_id         = 1 [json_name = "post_id"];
+    string package_id      = 2 [json_name = "package_id"];
+    string idempotency_key = 3 [json_name = "idempotency_key"];
+    // From WalletService.UnlockWallet (PIN gate), like other Zenit purchases.
+    string wallet_token    = 4 [json_name = "wallet_token"];
+}
+
+message BoostPostResponse {
+    PostBoost boost = 1 [json_name = "boost"];
+    Wallet wallet   = 2 [json_name = "wallet"];
+}
+
+message ListMyPostBoostsRequest {
+    // Optional: only this post's boosts.
+    string post_id = 1 [json_name = "post_id"];
+}
+
+message ListMyPostBoostsResponse {
+    repeated PostBoost boosts = 1 [json_name = "boosts"];
 }

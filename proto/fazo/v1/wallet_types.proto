@@ -42,6 +42,9 @@ enum WalletTxKind {
     // Community badge bought (amount < 0; ref_id = community post id,
     // note = plan id).
     WALLET_TX_KIND_BUY_COMMUNITY_BADGE = 14;
+    // Post boost bought (amount < 0; ref_id = boost id, note = package id).
+    // Its unused part comes back as REFUND (ref_id = boost id).
+    WALLET_TX_KIND_BOOST_POST = 15;
 }
 
 message Wallet {
