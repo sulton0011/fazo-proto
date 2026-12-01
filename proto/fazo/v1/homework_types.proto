@@ -78,6 +78,14 @@ message HomeworkTask {
     string my_note                    = 18 [json_name = "my_note"];
     repeated FileRecord my_files      = 19 [json_name = "my_files"];
     int64 my_submitted_at             = 20 [json_name = "my_submitted_at"]; // 0 = never submitted
+    // The teacher's grade of the caller's work: 1..5 (Uzbek 5-ball scale),
+    // 0 = not graded yet. Cleared when the caller re-submits.
+    int32 my_score                    = 21 [json_name = "my_score"];
+    string my_grade_comment           = 22 [json_name = "my_grade_comment"];
+    int64 my_graded_at                = 23 [json_name = "my_graded_at"];
+    // Staff view: members who did the task and are graded / still waiting.
+    int32 graded_count                = 24 [json_name = "graded_count"];
+    int32 ungraded_count              = 25 [json_name = "ungraded_count"];
 }
 
 message HomeworkTaskMemberStatus {
@@ -91,6 +99,9 @@ message HomeworkTaskMemberStatus {
     string note                  = 6 [json_name = "note"];
     repeated FileRecord files    = 7 [json_name = "files"];
     int64 submitted_at           = 8 [json_name = "submitted_at"]; // 0 = nothing submitted
+    int32 score                  = 9 [json_name = "score"];  // 1..5, 0 = not graded
+    string grade_comment         = 10 [json_name = "grade_comment"];
+    int64 graded_at              = 11 [json_name = "graded_at"];
 }
 
 // --- requests ---
@@ -223,4 +234,17 @@ message HomeworkGetTaskStatsResponse {
     int32 late_count                          = 4 [json_name = "late_count"];
     // Helpers + members: not done first, then done; by name.
     repeated HomeworkTaskMemberStatus members = 5 [json_name = "members"];
+}
+
+// GradeSubmission: the owner, a helper or the task author grades one member's
+// work on the 5-ball scale. The member must have done the task or handed
+// something in. score 0 clears the grade; grading again overwrites it.
+message HomeworkGradeSubmissionRequest {
+    string task_id = 1 [json_name = "task_id"];
+    string user_id = 2 [json_name = "user_id"];
+    int32 score    = 3 [json_name = "score"];   // 1..5, 0 = clear
+    string comment = 4 [json_name = "comment"]; // 0..1000 chars
+}
+message HomeworkGradeSubmissionResponse {
+    HomeworkTaskMemberStatus member = 1 [json_name = "member"];
 }

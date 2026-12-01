@@ -54,4 +54,7 @@ service HomeworkService {
     rpc GetTaskStats(HomeworkGetTaskStatsRequest) returns (HomeworkGetTaskStatsResponse) {
         option (google.api.http) = { get: "/v1/homework/tasks/{task_id}/stats" };
     }
+    rpc GradeSubmission(HomeworkGradeSubmissionRequest) returns (HomeworkGradeSubmissionResponse) {
+        option (google.api.http) = { post: "/v1/homework/tasks/{task_id}/grade" body: "*" };
+    }
 }
