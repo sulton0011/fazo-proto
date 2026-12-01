@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Close Friends ("Yaqin do'stlar"), Instagram-like. Every user keeps one
+// private list; listed users are never notified and nobody but the owner can
+// read the list. A story or media post published with
+// AUDIENCE_CLOSE_FRIENDS is visible only to its author and the users in the
+// author's list at read time (removing someone hides it at once).
+
+// Who can see a post / story.
+enum Audience {
+    // Default: whoever can see the author's ordinary content.
+    AUDIENCE_EVERYONE      = 0;
+    // Only the author and their Close Friends list.
+    AUDIENCE_CLOSE_FRIENDS = 1;
+}
+
+// One account in the caller's Close Friends list.
+message CloseFriend {
+    string user_id    = 1 [json_name = "user_id"];
+    string username   = 2 [json_name = "username"];
+    string full_name  = 3 [json_name = "full_name"];
+    string avatar_url = 4 [json_name = "avatar_url"];
+    // When the caller added this account (unix s).
+    int64 added_at    = 5 [json_name = "added_at"];
+}
+
+message ListCloseFriendsRequest {
+    // Opaque; empty for the first page.
+    string cursor = 1 [json_name = "cursor"];
+    int32 limit   = 2 [json_name = "limit"];   // default 50, max 100
+}
+
+message ListCloseFriendsResponse {
+    repeated CloseFriend items = 1 [json_name = "items"];
+    string next_cursor         = 2 [json_name = "next_cursor"];
+    // Size of the whole list.
+    int32 total                = 3 [json_name = "total"];
+}
+
+message AddCloseFriendsRequest {
+    // 1..100 user ids; unknown / deleted ids, the caller and ids already in
+    // the list are skipped.
+    repeated string user_ids = 1 [json_name = "user_ids"];
+}
+
+message AddCloseFriendsResponse {
+    // Ids actually added by this call.
+    repeated string added_ids = 1 [json_name = "added_ids"];
+    int32 total               = 2 [json_name = "total"];
+}
+
+message RemoveCloseFriendsRequest {
+    repeated string user_ids = 1 [json_name = "user_ids"];  // 1..100
+}
+
+message RemoveCloseFriendsResponse {
+    repeated string removed_ids = 1 [json_name = "removed_ids"];
+    int32 total                 = 2 [json_name = "total"];
+}
+
+message GetCloseFriendStatesRequest {
+    repeated string user_ids = 1 [json_name = "user_ids"];  // max 200
+}
+
+message GetCloseFriendStatesResponse {
+    // The subset of user_ids that are in the caller's list.
+    repeated string close_friend_ids = 1 [json_name = "close_friend_ids"];
+}
+
+// Close-friends stories are kept apart from users.background_pic (the public
+// story pack) in the same "fs1:" pack format, so public profile reads can
+// never leak them.
+message CloseFriendsStoryPack {
+    string user_id = 1 [json_name = "user_id"];
+    // "fs1:<createdMs>:<urlEncodedKey>[,...]"; expired (24 h) items removed.
+    string pack    = 2 [json_name = "pack"];
+}
+
+message SetCloseFriendsStoriesRequest {
+    // The caller's whole close-friends pack ("" clears it). Max 8 KB, 20 items.
+    string pack = 1 [json_name = "pack"];
+}
+
+message SetCloseFriendsStoriesResponse {
+    string pack = 1 [json_name = "pack"];
+}
+
+message GetCloseFriendsStoriesRequest {
+    // Authors to look up (max 200). Empty = every author who has the caller
+    // in their list and has a live close-friends story (max 200, newest first).
+    repeated string user_ids = 1 [json_name = "user_ids"];
+}
+
+message GetCloseFriendsStoriesResponse {
+    // Only authors whose list contains the caller (plus the caller's own
+    // pack when asked for); others are omitted, never returned empty.
+    repeated CloseFriendsStoryPack packs = 1 [json_name = "packs"];
+}

@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package fazo.v1;
 
+import "fazo/v1/close_friends_types.proto";
 import "fazo/v1/file_types.proto";
 import "fazo/v1/post_access_request_types.proto";
 import "fazo/v1/post_extras.proto";
@@ -64,6 +65,11 @@ message Post {
     // Set only in GetFeed: this post is placed by a paid/admin boost, the app
     // shows a "Reklama" (sponsored) label. Its views and likes stay real.
     bool sponsored                   = 30 [json_name = "sponsored"];
+
+    // ── Close Friends (media posts only) ──
+    // CLOSE_FRIENDS: served only to the author and their Close Friends list;
+    // the app shows a green "Yaqin do'stlar" badge.
+    Audience audience                = 31 [json_name = "audience"];
 }
 
 message CreatePostRequest {
@@ -80,6 +86,8 @@ message CreatePostRequest {
     CommunityCategory community_category = 10 [json_name = "community_category"];
     // global_chat only; UNSPECIFIED = GROUP. Immutable after creation.
     CommunityKind community_kind         = 11 [json_name = "community_kind"];
+    // media_chat only; CLOSE_FRIENDS requires a public post.
+    Audience audience                    = 12 [json_name = "audience"];
 }
 
 message CreatePostResponse {
@@ -118,6 +126,8 @@ message UpdatePostRequest {
     int64 price              = 6 [json_name = "price"];
     // global_chat only; UNSPECIFIED = unchanged.
     CommunityCategory community_category = 7 [json_name = "community_category"];
+    // media_chat only; null = unchanged. Takes effect immediately.
+    optional Audience audience           = 8 [json_name = "audience"];
 }
 
 message UpdatePostResponse {
@@ -223,7 +233,8 @@ message GetPostBoostOfferResponse {
     bool can_boost = 2 [json_name = "can_boost"];
     // Running boost, if any (owner only).
     PostBoost active = 3 [json_name = "active"];
-    // Why can_boost is false: "not_owner", "not_public", "not_media", "active".
+    // Why can_boost is false: "not_owner", "not_public", "not_media", "active",
+    // "close_friends".
     string reason = 4 [json_name = "reason"];
 }
 
