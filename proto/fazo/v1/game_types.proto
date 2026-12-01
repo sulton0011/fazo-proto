@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Mars colony league. The colony is simulated on the device; the app sends
+// snapshots of its stats. A season runs from Monday 00:00 Asia/Tashkent to
+// the next Monday; its id is that Monday's date ("2026-11-30"). At the end
+// the global top 3 get Zenit (wallet ledger kind "mars_reward").
+//
+// score = hq_level*500 + building_levels*60 + colonists*150
+//       + min(quests,12)*400 + max(quests-12,0)*250 + ships*200
+//       + produced/25 (integer division)
+
+enum MarsLeaderboardScope {
+    MARS_LEADERBOARD_SCOPE_UNSPECIFIED = 0; // = GLOBAL
+    MARS_LEADERBOARD_SCOPE_GLOBAL      = 1;
+    // The caller plus people they follow or who follow them (active follows).
+    MARS_LEADERBOARD_SCOPE_FRIENDS     = 2;
+}
+
+message MarsColonyStats {
+    int32 hq_level        = 1 [json_name = "hq_level"];        // 1..10
+    // Sum of building levels (HQ included, landing module excluded).
+    int32 building_levels = 2 [json_name = "building_levels"];
+    // Buildings with level >= 1 (landing module excluded).
+    int32 buildings       = 3 [json_name = "buildings"];
+    int32 colonists       = 4 [json_name = "colonists"];       // alive
+    // Completed quests (12 story chapters, then endless quests).
+    int32 quests          = 5 [json_name = "quests"];
+    int32 ships           = 6 [json_name = "ships"];           // supply ships landed
+    // Lifetime metal + science produced (never decreases).
+    int64 produced        = 7 [json_name = "produced"];
+}
+
+message SubmitMarsScoreRequest {
+    MarsColonyStats stats = 1 [json_name = "stats"];
+    // The app's own score for stats; must equal the server's.
+    int64 score           = 2 [json_name = "score"];
+}
+message SubmitMarsScoreResponse {
+    // false when the snapshot was not stored: reason "throttled" (less than
+    // 20 s since the last one).
+    bool accepted       = 1 [json_name = "accepted"];
+    string reason       = 2 [json_name = "reason"];
+    int64 score         = 3 [json_name = "score"];
+    string season       = 4 [json_name = "season"];
+    int64 season_best   = 5 [json_name = "season_best"];
+    int32 rank          = 6 [json_name = "rank"]; // global, 0 = unranked
+}
+
+message MarsLeaderboardEntry {
+    int32 rank         = 1 [json_name = "rank"];
+    string user_id     = 2 [json_name = "user_id"];
+    string username    = 3 [json_name = "username"];
+    string full_name   = 4 [json_name = "full_name"];
+    string avatar_url  = 5 [json_name = "avatar_url"];
+    int64 score        = 6 [json_name = "score"];  // season best
+    int32 hq_level     = 7 [json_name = "hq_level"];
+    bool is_me         = 8 [json_name = "is_me"];
+    int64 updated_at   = 9 [json_name = "updated_at"];
+}
+
+message MarsPrize {
+    int32 rank  = 1 [json_name = "rank"];
+    int64 zenit = 2 [json_name = "zenit"];
+}
+
+message MarsSeason {
+    string id                 = 1 [json_name = "id"];        // "2026-11-30"
+    int64 starts_at           = 2 [json_name = "starts_at"]; // unix seconds
+    int64 ends_at             = 3 [json_name = "ends_at"];
+    repeated MarsPrize prizes = 4 [json_name = "prizes"];
+}
+
+message MarsSeasonReward {
+    string season = 1 [json_name = "season"];
+    int32 rank    = 2 [json_name = "rank"];
+    int64 zenit   = 3 [json_name = "zenit"];
+    int64 paid_at = 4 [json_name = "paid_at"];
+}
+
+message GetMarsLeaderboardRequest {
+    MarsLeaderboardScope scope = 1 [json_name = "scope"];
+    // "" = current season, otherwise a season id (a Monday, not in the future).
+    string season              = 2 [json_name = "season"];
+    int32 limit                = 3 [json_name = "limit"]; // default 100, max 100
+}
+message GetMarsLeaderboardResponse {
+    MarsSeason season                     = 1 [json_name = "season"];
+    MarsLeaderboardScope scope            = 2 [json_name = "scope"];
+    repeated MarsLeaderboardEntry entries = 3 [json_name = "entries"];
+    // The caller's row with their rank in this scope; unset if they have no
+    // score this season.
+    MarsLeaderboardEntry me               = 4 [json_name = "me"];
+    int32 total_players                   = 5 [json_name = "total_players"];
+}
+
+message GetMarsSeasonRequest {}
+message GetMarsSeasonResponse {
+    MarsSeason season            = 1 [json_name = "season"];
+    int64 my_best                = 2 [json_name = "my_best"];
+    int32 my_rank                = 3 [json_name = "my_rank"]; // global, 0 = unranked
+    int32 total_players          = 4 [json_name = "total_players"];
+    // The caller's reward for the previous season, if they won one.
+    MarsSeasonReward last_reward = 5 [json_name = "last_reward"];
+}
+
+message ChallengeMarsFriendRequest {
+    string user_id = 1 [json_name = "user_id"];
+}
+message ChallengeMarsFriendResponse {}
