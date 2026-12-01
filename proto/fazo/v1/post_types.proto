@@ -70,6 +70,10 @@ message Post {
     // CLOSE_FRIENDS: served only to the author and their Close Friends list;
     // the app shows a green "Yaqin do'stlar" badge.
     Audience audience                = 31 [json_name = "audience"];
+
+    // ── Reposts ──
+    int32 repost_count               = 32 [json_name = "repost_count"];
+    bool reposted_by_me              = 33 [json_name = "reposted_by_me"];
 }
 
 message CreatePostRequest {
@@ -258,4 +262,35 @@ message ListMyPostBoostsRequest {
 
 message ListMyPostBoostsResponse {
     repeated PostBoost boosts = 1 [json_name = "boosts"];
+}
+
+message RepostPostRequest {
+    string post_id = 1 [json_name = "post_id"];
+}
+
+message RepostPostResponse {
+    int32 repost_count  = 1 [json_name = "repost_count"];
+    bool reposted_by_me = 2 [json_name = "reposted_by_me"];
+}
+
+message UnrepostPostRequest {
+    string post_id = 1 [json_name = "post_id"];
+}
+
+message UnrepostPostResponse {
+    int32 repost_count  = 1 [json_name = "repost_count"];
+    bool reposted_by_me = 2 [json_name = "reposted_by_me"];
+}
+
+message ListUserRepostsRequest {
+    string user_id  = 1 [json_name = "user_id"];
+    // Opaque; empty for the first page.
+    string cursor   = 2 [json_name = "cursor"];
+    int32 page_size = 3 [json_name = "page_size"]; // default 20, max 50
+}
+
+message ListUserRepostsResponse {
+    repeated Post posts = 1 [json_name = "posts"];
+    string next_cursor  = 2 [json_name = "next_cursor"];
+    bool has_more       = 3 [json_name = "has_more"];
 }
