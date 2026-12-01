@@ -1,0 +1,211 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/file_types.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Homework groups ("Uy vazifasi"). A class is created by its owner (teacher
+// or class monitor); people join with the class invite code. Owners and
+// helpers post tasks with a deadline; every member marks a task done for
+// themselves. Reminders are local notifications scheduled by the app.
+
+enum HomeworkRole {
+    HOMEWORK_ROLE_UNSPECIFIED = 0;
+    HOMEWORK_ROLE_OWNER       = 1; // exactly one per class
+    HOMEWORK_ROLE_HELPER      = 2; // may post tasks and remove plain members
+    HOMEWORK_ROLE_MEMBER      = 3;
+}
+
+enum HomeworkTaskFilter {
+    HOMEWORK_TASK_FILTER_UNSPECIFIED = 0; // same as ALL
+    HOMEWORK_TASK_FILTER_UPCOMING    = 1; // not done by me, due_at >= now (soonest first)
+    HOMEWORK_TASK_FILTER_OVERDUE     = 2; // not done by me, due_at < now (latest first)
+    HOMEWORK_TASK_FILTER_DONE        = 3; // done by me (latest due first)
+    HOMEWORK_TASK_FILTER_ALL         = 4; // everything (latest due first)
+}
+
+message HomeworkUser {
+    string user_id    = 1 [json_name = "user_id"];
+    string username   = 2 [json_name = "username"];
+    string full_name  = 3 [json_name = "full_name"];
+    string avatar_url = 4 [json_name = "avatar_url"];
+}
+
+message HomeworkClass {
+    string id             = 1 [json_name = "id"];
+    string name           = 2 [json_name = "name"];
+    string description    = 3 [json_name = "description"];
+    // 8 chars, A-Z/2-9 without look-alikes; JoinClass accepts any case.
+    string invite_code    = 4 [json_name = "invite_code"];
+    HomeworkUser owner    = 5 [json_name = "owner"];
+    HomeworkRole my_role  = 6 [json_name = "my_role"];
+    int32 member_count    = 7 [json_name = "member_count"];
+    // Tasks of this class not done by the caller with due_at >= now.
+    int32 pending_count   = 8 [json_name = "pending_count"];
+    int64 created_at      = 9 [json_name = "created_at"];
+}
+
+message HomeworkMember {
+    HomeworkUser user  = 1 [json_name = "user"];
+    HomeworkRole role  = 2 [json_name = "role"];
+    int64 joined_at    = 3 [json_name = "joined_at"];
+}
+
+message HomeworkTask {
+    string id                         = 1  [json_name = "id"];
+    string class_id                   = 2  [json_name = "class_id"];
+    string class_name                 = 3  [json_name = "class_name"];
+    string title                      = 4  [json_name = "title"];
+    string description                = 5  [json_name = "description"];
+    string subject                    = 6  [json_name = "subject"];
+    int64 due_at                      = 7  [json_name = "due_at"]; // unix seconds
+    repeated FileRecord attachments   = 8  [json_name = "attachments"];
+    HomeworkUser created_by           = 9  [json_name = "created_by"]; // empty if the author deleted their account
+    int64 created_at                  = 10 [json_name = "created_at"];
+    int64 updated_at                  = 11 [json_name = "updated_at"];
+    bool done                         = 12 [json_name = "done"];    // done by the caller
+    int64 done_at                     = 13 [json_name = "done_at"]; // 0 = not done
+    // Current helpers + members (the owner is not counted) and how many of
+    // them marked the task done.
+    int32 done_count                  = 14 [json_name = "done_count"];
+    int32 assignee_count              = 15 [json_name = "assignee_count"];
+    bool can_edit                     = 16 [json_name = "can_edit"]; // author or class owner
+    HomeworkRole my_role              = 17 [json_name = "my_role"];
+}
+
+message HomeworkTaskMemberStatus {
+    HomeworkUser user  = 1 [json_name = "user"];
+    HomeworkRole role  = 2 [json_name = "role"];
+    bool done          = 3 [json_name = "done"];
+    int64 done_at      = 4 [json_name = "done_at"];
+    // Done after due_at, or not done and due_at has passed.
+    bool late          = 5 [json_name = "late"];
+}
+
+// --- requests ---
+
+message HomeworkCreateClassRequest {
+    string name        = 1 [json_name = "name"];        // 1..60 chars
+    string description = 2 [json_name = "description"]; // 0..500 chars
+}
+message HomeworkCreateClassResponse {
+    HomeworkClass homework_class = 1 [json_name = "homework_class"];
+}
+
+message HomeworkJoinClassRequest {
+    string code = 1 [json_name = "code"];
+}
+message HomeworkJoinClassResponse {
+    HomeworkClass homework_class = 1 [json_name = "homework_class"];
+}
+
+message HomeworkLeaveClassRequest {
+    string class_id = 1 [json_name = "class_id"];
+}
+message HomeworkLeaveClassResponse {}
+
+message HomeworkDeleteClassRequest {
+    string class_id = 1 [json_name = "class_id"];
+}
+message HomeworkDeleteClassResponse {}
+
+message HomeworkListMyClassesRequest {}
+message HomeworkListMyClassesResponse {
+    repeated HomeworkClass classes = 1 [json_name = "classes"];
+}
+
+message HomeworkGetClassRequest {
+    string class_id = 1 [json_name = "class_id"];
+}
+message HomeworkGetClassResponse {
+    HomeworkClass homework_class = 1 [json_name = "homework_class"];
+    // Owner first, then helpers, then members by name.
+    repeated HomeworkMember members = 2 [json_name = "members"];
+}
+
+message HomeworkSetMemberRoleRequest {
+    string class_id   = 1 [json_name = "class_id"];
+    string user_id    = 2 [json_name = "user_id"];
+    // HELPER / MEMBER; OWNER transfers ownership (the caller becomes HELPER).
+    HomeworkRole role = 3 [json_name = "role"];
+}
+message HomeworkSetMemberRoleResponse {
+    HomeworkMember member = 1 [json_name = "member"];
+}
+
+message HomeworkRemoveMemberRequest {
+    string class_id = 1 [json_name = "class_id"];
+    string user_id  = 2 [json_name = "user_id"];
+}
+message HomeworkRemoveMemberResponse {}
+
+message HomeworkCreateTaskRequest {
+    string class_id          = 1 [json_name = "class_id"];
+    string title             = 2 [json_name = "title"];       // 1..120 chars
+    string description       = 3 [json_name = "description"]; // 0..4000 chars
+    string subject           = 4 [json_name = "subject"];     // 0..60 chars, free text
+    int64 due_at             = 5 [json_name = "due_at"];      // unix seconds, in the future
+    repeated string file_ids = 6 [json_name = "file_ids"];    // file_store ids uploaded by the caller, max 10
+}
+message HomeworkCreateTaskResponse {
+    HomeworkTask task = 1 [json_name = "task"];
+}
+
+// Full replace of the editable fields.
+message HomeworkUpdateTaskRequest {
+    string task_id           = 1 [json_name = "task_id"];
+    string title             = 2 [json_name = "title"];
+    string description       = 3 [json_name = "description"];
+    string subject           = 4 [json_name = "subject"];
+    int64 due_at             = 5 [json_name = "due_at"];
+    repeated string file_ids = 6 [json_name = "file_ids"];
+}
+message HomeworkUpdateTaskResponse {
+    HomeworkTask task = 1 [json_name = "task"];
+}
+
+message HomeworkDeleteTaskRequest {
+    string task_id = 1 [json_name = "task_id"];
+}
+message HomeworkDeleteTaskResponse {}
+
+message HomeworkListTasksRequest {
+    string class_id           = 1 [json_name = "class_id"]; // empty = all my classes
+    HomeworkTaskFilter filter = 2 [json_name = "filter"];
+    int32 limit               = 3 [json_name = "limit"];    // default 50, max 100
+    int32 offset              = 4 [json_name = "offset"];
+}
+message HomeworkListTasksResponse {
+    repeated HomeworkTask tasks = 1 [json_name = "tasks"];
+    bool has_more               = 2 [json_name = "has_more"];
+    int64 server_time           = 3 [json_name = "server_time"]; // unix seconds the filters used
+}
+
+message HomeworkGetTaskRequest {
+    string task_id = 1 [json_name = "task_id"];
+}
+message HomeworkGetTaskResponse {
+    HomeworkTask task = 1 [json_name = "task"];
+}
+
+message HomeworkSetTaskStatusRequest {
+    string task_id = 1 [json_name = "task_id"];
+    bool done      = 2 [json_name = "done"];
+}
+message HomeworkSetTaskStatusResponse {
+    HomeworkTask task = 1 [json_name = "task"];
+}
+
+message HomeworkGetTaskStatsRequest {
+    string task_id = 1 [json_name = "task_id"];
+}
+message HomeworkGetTaskStatsResponse {
+    string task_id                            = 1 [json_name = "task_id"];
+    int32 done_count                          = 2 [json_name = "done_count"];
+    int32 total                               = 3 [json_name = "total"]; // helpers + members
+    int32 late_count                          = 4 [json_name = "late_count"];
+    // Helpers + members: not done first, then done; by name.
+    repeated HomeworkTaskMemberStatus members = 5 [json_name = "members"];
+}

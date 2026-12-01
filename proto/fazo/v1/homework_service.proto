@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/homework_types.proto";
+import "google/api/annotations.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Homework groups (see homework_types.proto). Every RPC needs a JWT.
+service HomeworkService {
+    rpc CreateClass(HomeworkCreateClassRequest) returns (HomeworkCreateClassResponse) {
+        option (google.api.http) = { post: "/v1/homework/classes" body: "*" };
+    }
+    rpc JoinClass(HomeworkJoinClassRequest) returns (HomeworkJoinClassResponse) {
+        option (google.api.http) = { post: "/v1/homework/classes/join" body: "*" };
+    }
+    rpc LeaveClass(HomeworkLeaveClassRequest) returns (HomeworkLeaveClassResponse) {
+        option (google.api.http) = { post: "/v1/homework/classes/{class_id}/leave" body: "*" };
+    }
+    rpc DeleteClass(HomeworkDeleteClassRequest) returns (HomeworkDeleteClassResponse) {
+        option (google.api.http) = { delete: "/v1/homework/classes/{class_id}" };
+    }
+    rpc ListMyClasses(HomeworkListMyClassesRequest) returns (HomeworkListMyClassesResponse) {
+        option (google.api.http) = { get: "/v1/homework/classes" };
+    }
+    rpc GetClass(HomeworkGetClassRequest) returns (HomeworkGetClassResponse) {
+        option (google.api.http) = { get: "/v1/homework/classes/{class_id}" };
+    }
+    rpc SetMemberRole(HomeworkSetMemberRoleRequest) returns (HomeworkSetMemberRoleResponse) {
+        option (google.api.http) = { post: "/v1/homework/classes/{class_id}/members/{user_id}/role" body: "*" };
+    }
+    rpc RemoveMember(HomeworkRemoveMemberRequest) returns (HomeworkRemoveMemberResponse) {
+        option (google.api.http) = { delete: "/v1/homework/classes/{class_id}/members/{user_id}" };
+    }
+    rpc CreateTask(HomeworkCreateTaskRequest) returns (HomeworkCreateTaskResponse) {
+        option (google.api.http) = { post: "/v1/homework/tasks" body: "*" };
+    }
+    rpc UpdateTask(HomeworkUpdateTaskRequest) returns (HomeworkUpdateTaskResponse) {
+        option (google.api.http) = { patch: "/v1/homework/tasks/{task_id}" body: "*" };
+    }
+    rpc DeleteTask(HomeworkDeleteTaskRequest) returns (HomeworkDeleteTaskResponse) {
+        option (google.api.http) = { delete: "/v1/homework/tasks/{task_id}" };
+    }
+    rpc ListTasks(HomeworkListTasksRequest) returns (HomeworkListTasksResponse) {
+        option (google.api.http) = { get: "/v1/homework/tasks" };
+    }
+    rpc GetTask(HomeworkGetTaskRequest) returns (HomeworkGetTaskResponse) {
+        option (google.api.http) = { get: "/v1/homework/tasks/{task_id}" };
+    }
+    rpc SetTaskStatus(HomeworkSetTaskStatusRequest) returns (HomeworkSetTaskStatusResponse) {
+        option (google.api.http) = { post: "/v1/homework/tasks/{task_id}/status" body: "*" };
+    }
+    rpc GetTaskStats(HomeworkGetTaskStatsRequest) returns (HomeworkGetTaskStatsResponse) {
+        option (google.api.http) = { get: "/v1/homework/tasks/{task_id}/stats" };
+    }
+}
