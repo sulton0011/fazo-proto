@@ -107,4 +107,27 @@ service PostService {
             get: "/v1/me/boosts"
         };
     }
+
+    // Reposts (media posts): a toggle per (user, post), never a copy.
+    // Idempotent; both return the new count and whether the caller reposted.
+    rpc RepostPost(RepostPostRequest) returns (RepostPostResponse) {
+        option (google.api.http) = {
+            post: "/v1/posts/{post_id}/repost"
+            body: "*"
+        };
+    }
+
+    rpc UnrepostPost(UnrepostPostRequest) returns (UnrepostPostResponse) {
+        option (google.api.http) = {
+            delete: "/v1/posts/{post_id}/repost"
+        };
+    }
+
+    // Posts user_id reposted, newest first (profile "Repost" tab), filtered
+    // by the caller's visibility (blocks, close friends, deleted posts).
+    rpc ListUserReposts(ListUserRepostsRequest) returns (ListUserRepostsResponse) {
+        option (google.api.http) = {
+            get: "/v1/users/{user_id}/reposts"
+        };
+    }
 }
