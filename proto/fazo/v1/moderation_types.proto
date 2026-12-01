@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Moderation: user reports (reviewed in Fazo Admin "Shikoyatlar"), user
+// blocks, moderator warnings and the account-ban error detail.
+
+// What is being reported.
+enum ReportTargetType {
+    REPORT_TARGET_TYPE_UNSPECIFIED   = 0;
+    // A post of any kind (media / global / elon), target_id = posts.id.
+    REPORT_TARGET_TYPE_POST          = 1;
+    // A comment, also a message in a Global community; target_id = comments.id.
+    REPORT_TARGET_TYPE_COMMENT       = 2;
+    // A user profile; target_id = users.id.
+    REPORT_TARGET_TYPE_USER          = 3;
+    // A 1:1 chat message the caller sent or received; target_id = messages.id.
+    REPORT_TARGET_TYPE_MESSAGE       = 4;
+    // A group chat message (caller must be a member); target_id = group_messages.id.
+    REPORT_TARGET_TYPE_GROUP_MESSAGE = 5;
+    // A Global community (posts.type = global_chat); target_id = posts.id.
+    REPORT_TARGET_TYPE_COMMUNITY     = 6;
+    // A live broadcast; target_id = lives.id.
+    REPORT_TARGET_TYPE_LIVE          = 7;
+}
+
+enum ReportReason {
+    REPORT_REASON_UNSPECIFIED   = 0;
+    REPORT_REASON_SPAM          = 1;
+    REPORT_REASON_NUDITY        = 2; // nudity / sexual content
+    REPORT_REASON_VIOLENCE      = 3;
+    REPORT_REASON_HARASSMENT    = 4; // harassment / hate speech
+    REPORT_REASON_SCAM          = 5; // scam / fraud
+    REPORT_REASON_ILLEGAL_GOODS = 6;
+    REPORT_REASON_CHILD_SAFETY  = 7;
+    REPORT_REASON_IMPERSONATION = 8;
+    REPORT_REASON_OTHER         = 9;
+}
+
+message ReportRequest {
+    ReportTargetType target_type = 1 [json_name = "target_type"];
+    string target_id             = 2 [json_name = "target_id"];
+    ReportReason reason          = 3 [json_name = "reason"];
+    // Optional free text, at most 500 characters (trimmed).
+    string details               = 4 [json_name = "details"];
+    // Also block the author/owner of the target.
+    bool block_user              = 5 [json_name = "block_user"];
+}
+message ReportResponse {
+    string report_id = 1 [json_name = "report_id"];
+    // false when the caller's open report on this target was updated instead.
+    bool created     = 2 [json_name = "created"];
+    // The owner was blocked (block_user = true and the owner is another user).
+    bool blocked     = 3 [json_name = "blocked"];
+    // The blocked user's id ("" when nobody was blocked).
+    string blocked_user_id = 4 [json_name = "blocked_user_id"];
+}
+
+message BlockUserRequest {
+    string user_id = 1 [json_name = "user_id"];
+}
+message BlockUserResponse {}
+
+message UnblockUserRequest {
+    string user_id = 1 [json_name = "user_id"];
+}
+message UnblockUserResponse {}
+
+message BlockedUser {
+    string user_id    = 1 [json_name = "user_id"];
+    string username   = 2 [json_name = "username"];
+    string full_name  = 3 [json_name = "full_name"];
+    string avatar_url = 4 [json_name = "avatar_url"];
+    int64 blocked_at  = 5 [json_name = "blocked_at"];
+}
+
+message ListBlockedUsersRequest {
+    int32 limit   = 1 [json_name = "limit"];  // 0 → 50, max 100
+    string cursor = 2 [json_name = "cursor"]; // next_cursor of the previous page
+}
+message ListBlockedUsersResponse {
+    repeated BlockedUser users = 1 [json_name = "users"];
+    string next_cursor         = 2 [json_name = "next_cursor"]; // "" = last page
+}
+
+message GetBlockStatusRequest {
+    string user_id = 1 [json_name = "user_id"];
+}
+message GetBlockStatusResponse {
+    bool blocked_by_me = 1 [json_name = "blocked_by_me"];
+    bool blocked_me    = 2 [json_name = "blocked_me"];
+}
+
+// A warning a moderator sent to the caller (Fazo Admin).
+message ModerationWarning {
+    string id          = 1 [json_name = "id"];
+    string reason      = 2 [json_name = "reason"];  // ReportReason name in lower case, e.g. "spam"
+    string message     = 3 [json_name = "message"]; // moderator's text (Uzbek)
+    string target_type = 4 [json_name = "target_type"];
+    string target_id   = 5 [json_name = "target_id"];
+    int64 created_at   = 6 [json_name = "created_at"];
+}
+
+message ListMyWarningsRequest {}
+message ListMyWarningsResponse {
+    repeated ModerationWarning warnings = 1 [json_name = "warnings"]; // unseen only, oldest first
+}
+
+message AckWarningsRequest {
+    repeated string ids = 1 [json_name = "ids"];
+}
+message AckWarningsResponse {}
+
+// Detail attached to the PERMISSION_DENIED error that sign-in and
+// RefreshToken return for a banned account.
+message AccountBannedDetail {
+    string reason       = 1 [json_name = "reason"];
+    int64 banned_at     = 2 [json_name = "banned_at"];
+    // 0 = permanent.
+    int64 expires_at    = 3 [json_name = "expires_at"];
+}
