@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/close_friends_types.proto";
+import "google/api/annotations.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Close Friends list and close-friends stories. Every RPC needs a JWT and
+// acts on the caller's own list only.
+service CloseFriendsService {
+    rpc ListCloseFriends(ListCloseFriendsRequest) returns (ListCloseFriendsResponse) {
+        option (google.api.http) = { get: "/v1/close-friends" };
+    }
+    rpc AddCloseFriends(AddCloseFriendsRequest) returns (AddCloseFriendsResponse) {
+        option (google.api.http) = { post: "/v1/close-friends" body: "*" };
+    }
+    rpc RemoveCloseFriends(RemoveCloseFriendsRequest) returns (RemoveCloseFriendsResponse) {
+        option (google.api.http) = { post: "/v1/close-friends/remove" body: "*" };
+    }
+    rpc GetCloseFriendStates(GetCloseFriendStatesRequest) returns (GetCloseFriendStatesResponse) {
+        option (google.api.http) = { post: "/v1/close-friends/states" body: "*" };
+    }
+    rpc SetCloseFriendsStories(SetCloseFriendsStoriesRequest) returns (SetCloseFriendsStoriesResponse) {
+        option (google.api.http) = { put: "/v1/close-friends/stories" body: "*" };
+    }
+    rpc GetCloseFriendsStories(GetCloseFriendsStoriesRequest) returns (GetCloseFriendsStoriesResponse) {
+        option (google.api.http) = { post: "/v1/close-friends/stories/query" body: "*" };
+    }
+}
