@@ -18,6 +18,14 @@ enum HomeworkRole {
     HOMEWORK_ROLE_MEMBER      = 3;
 }
 
+// What a class post is. Tasks have a deadline, are marked done, handed in
+// and graded; lessons (darsliklar) are reading material with no deadline.
+enum HomeworkTaskKind {
+    HOMEWORK_TASK_KIND_UNSPECIFIED = 0; // = TASK (old clients)
+    HOMEWORK_TASK_KIND_TASK        = 1;
+    HOMEWORK_TASK_KIND_LESSON      = 2;
+}
+
 enum HomeworkTaskFilter {
     HOMEWORK_TASK_FILTER_UNSPECIFIED = 0; // same as ALL
     HOMEWORK_TASK_FILTER_UPCOMING    = 1; // not done by me, due_at >= now (soonest first)
@@ -86,6 +94,9 @@ message HomeworkTask {
     // Staff view: members who did the task and are graded / still waiting.
     int32 graded_count                = 24 [json_name = "graded_count"];
     int32 ungraded_count              = 25 [json_name = "ungraded_count"];
+    // TASK or LESSON (never UNSPECIFIED in responses). Lessons: due_at = 0,
+    // no done / submission / grade fields.
+    HomeworkTaskKind kind             = 26 [json_name = "kind"];
 }
 
 message HomeworkTaskMemberStatus {
@@ -168,6 +179,9 @@ message HomeworkCreateTaskRequest {
     string subject           = 4 [json_name = "subject"];     // 0..60 chars, free text
     int64 due_at             = 5 [json_name = "due_at"];      // unix seconds, in the future
     repeated string file_ids = 6 [json_name = "file_ids"];    // file_store ids uploaded by the caller, max 10
+    // UNSPECIFIED/TASK = a task (due_at required); LESSON = reading material
+    // (due_at and subject ignored, due_at stored as 0).
+    HomeworkTaskKind kind    = 7 [json_name = "kind"];
 }
 message HomeworkCreateTaskResponse {
     HomeworkTask task = 1 [json_name = "task"];
@@ -196,6 +210,9 @@ message HomeworkListTasksRequest {
     HomeworkTaskFilter filter = 2 [json_name = "filter"];
     int32 limit               = 3 [json_name = "limit"];    // default 50, max 100
     int32 offset              = 4 [json_name = "offset"];
+    // UNSPECIFIED/TASK = tasks only (old clients never see lessons);
+    // LESSON = lessons only, newest first (filter is ignored).
+    HomeworkTaskKind kind     = 5 [json_name = "kind"];
 }
 message HomeworkListTasksResponse {
     repeated HomeworkTask tasks = 1 [json_name = "tasks"];
