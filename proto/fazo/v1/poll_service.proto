@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/poll_types.proto";
+import "google/api/annotations.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Polls and quizzes in chats (see poll_types.proto). Every RPC needs a JWT;
+// only members of the poll's chat can read or vote.
+service PollService {
+    rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse) {
+        option (google.api.http) = { post: "/v1/polls" body: "*" };
+    }
+    rpc GetPoll(GetPollRequest) returns (GetPollResponse) {
+        option (google.api.http) = { get: "/v1/polls/{poll_id}" };
+    }
+    rpc GetPolls(GetPollsRequest) returns (GetPollsResponse) {
+        option (google.api.http) = { post: "/v1/polls/batch" body: "*" };
+    }
+    rpc VotePoll(VotePollRequest) returns (VotePollResponse) {
+        option (google.api.http) = { post: "/v1/polls/{poll_id}/vote" body: "*" };
+    }
+    rpc RetractPollVote(RetractPollVoteRequest) returns (RetractPollVoteResponse) {
+        option (google.api.http) = { post: "/v1/polls/{poll_id}/retract" body: "*" };
+    }
+    rpc ClosePoll(ClosePollRequest) returns (ClosePollResponse) {
+        option (google.api.http) = { post: "/v1/polls/{poll_id}/close" body: "*" };
+    }
+    rpc ListPollVoters(ListPollVotersRequest) returns (ListPollVotersResponse) {
+        option (google.api.http) = { get: "/v1/polls/{poll_id}/voters" };
+    }
+}
