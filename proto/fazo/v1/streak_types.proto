@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Daily 🔥 streaks between two people in a 1:1 chat. A day (Asia/Tashkent
+// calendar day) counts when BOTH people sent at least one message to each
+// other that day; consecutive such days make the streak. The server updates
+// the counters when a 1:1 message is sent; a streak whose last mutual day is
+// older than yesterday reads as 0 (broken).
+
+message Streak {
+    string peer_id          = 1 [json_name = "peer_id"];
+    // Consecutive mutual days, 0 = no streak / broken. Clients show the badge
+    // from 3 days on.
+    int32 count             = 2 [json_name = "count"];
+    // Longest streak this pair ever had.
+    int32 longest           = 3 [json_name = "longest"];
+    // The caller / the peer already messaged today (Tashkent day).
+    bool today_by_me        = 4 [json_name = "today_by_me"];
+    bool today_by_peer      = 5 [json_name = "today_by_peer"];
+    // count > 0 and today is not mutual yet: the streak breaks at expires_at
+    // unless both write before then (clients show ⏳ in the last hours).
+    bool at_risk            = 6 [json_name = "at_risk"];
+    // Unix seconds of the next Tashkent midnight when at_risk, else 0.
+    int64 expires_at        = 7 [json_name = "expires_at"];
+    // Last mutual day as YYYY-MM-DD ("" = never).
+    string last_mutual_day  = 8 [json_name = "last_mutual_day"];
+}
+
+message GetStreaksRequest {
+    // 1..200 peer user ids (duplicates and the caller's own id are ignored).
+    repeated string peer_ids = 1 [json_name = "peer_ids"];
+}
+message GetStreaksResponse {
+    // Only peers with count > 0, keyed by peer_id. Empty when either side
+    // hid streaks.
+    map<string, Streak> streaks = 1 [json_name = "streaks"];
+}
+
+message GetStreakRequest {
+    string peer_id = 1 [json_name = "peer_id"];
+}
+message GetStreakResponse {
+    // Always set; count = 0 when there is no streak or it is hidden.
+    Streak streak = 1 [json_name = "streak"];
+}
+
+message GetStreakSettingsRequest {}
+message GetStreakSettingsResponse {
+    // true = the caller hid streaks: neither side of any of the caller's
+    // chats sees a streak with them (counting continues in the background).
+    bool hidden = 1 [json_name = "hidden"];
+}
+
+message SetStreakSettingsRequest {
+    bool hidden = 1 [json_name = "hidden"];
+}
+message SetStreakSettingsResponse {
+    bool hidden = 1 [json_name = "hidden"];
+}

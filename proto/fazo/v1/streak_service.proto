@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/streak_types.proto";
+import "google/api/annotations.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Daily 🔥 streaks of 1:1 chats (see streak_types.proto). Every RPC needs a
+// JWT; a caller can only read streaks they are a side of.
+service StreakService {
+    rpc GetStreaks(GetStreaksRequest) returns (GetStreaksResponse) {
+        option (google.api.http) = { post: "/v1/streaks/batch" body: "*" };
+    }
+    rpc GetStreak(GetStreakRequest) returns (GetStreakResponse) {
+        option (google.api.http) = { get: "/v1/streaks/{peer_id}" };
+    }
+    rpc GetStreakSettings(GetStreakSettingsRequest) returns (GetStreakSettingsResponse) {
+        option (google.api.http) = { get: "/v1/streak-settings" };
+    }
+    rpc SetStreakSettings(SetStreakSettingsRequest) returns (SetStreakSettingsResponse) {
+        option (google.api.http) = { put: "/v1/streak-settings" body: "*" };
+    }
+}
