@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/game_types.proto";
+import "google/api/annotations.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Mars colony league (see game_types.proto). Every RPC needs a JWT.
+service GameService {
+    // Stores a colony snapshot for the current weekly season. The score is
+    // recomputed from the stats on the server; growth faster than the
+    // anti-cheat cap is rejected.
+    rpc SubmitMarsScore(SubmitMarsScoreRequest) returns (SubmitMarsScoreResponse) {
+        option (google.api.http) = { post: "/v1/games/mars/scores" body: "*" };
+    }
+    rpc GetMarsLeaderboard(GetMarsLeaderboardRequest) returns (GetMarsLeaderboardResponse) {
+        option (google.api.http) = { get: "/v1/games/mars/leaderboard" };
+    }
+    rpc GetMarsSeason(GetMarsSeasonRequest) returns (GetMarsSeasonResponse) {
+        option (google.api.http) = { get: "/v1/games/mars/season" };
+    }
+    // "Bellashuv": pushes "X sizni Mars bellashuviga chaqirdi" to a friend.
+    rpc ChallengeMarsFriend(ChallengeMarsFriendRequest) returns (ChallengeMarsFriendResponse) {
+        option (google.api.http) = { post: "/v1/games/mars/challenges" body: "*" };
+    }
+}
