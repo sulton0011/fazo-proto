@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/moderation_types.proto";
+import "google/api/annotations.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Reports, blocks and moderator warnings (see moderation_types.proto).
+// Every RPC needs a JWT.
+service ModerationService {
+    rpc Report(ReportRequest) returns (ReportResponse) {
+        option (google.api.http) = { post: "/v1/reports" body: "*" };
+    }
+    rpc BlockUser(BlockUserRequest) returns (BlockUserResponse) {
+        option (google.api.http) = { post: "/v1/blocks/{user_id}" body: "*" };
+    }
+    rpc UnblockUser(UnblockUserRequest) returns (UnblockUserResponse) {
+        option (google.api.http) = { delete: "/v1/blocks/{user_id}" };
+    }
+    rpc ListBlockedUsers(ListBlockedUsersRequest) returns (ListBlockedUsersResponse) {
+        option (google.api.http) = { get: "/v1/blocks" };
+    }
+    rpc GetBlockStatus(GetBlockStatusRequest) returns (GetBlockStatusResponse) {
+        option (google.api.http) = { get: "/v1/blocks/{user_id}" };
+    }
+    rpc ListMyWarnings(ListMyWarningsRequest) returns (ListMyWarningsResponse) {
+        option (google.api.http) = { get: "/v1/moderation/warnings" };
+    }
+    rpc AckWarnings(AckWarningsRequest) returns (AckWarningsResponse) {
+        option (google.api.http) = { post: "/v1/moderation/warnings/ack" body: "*" };
+    }
+}
