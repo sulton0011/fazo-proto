@@ -73,6 +73,11 @@ message HomeworkTask {
     int32 assignee_count              = 15 [json_name = "assignee_count"];
     bool can_edit                     = 16 [json_name = "can_edit"]; // author or class owner
     HomeworkRole my_role              = 17 [json_name = "my_role"];
+    // The caller's own submission (what they handed in with "done"); empty
+    // when they never submitted. Kept when the task is un-marked done.
+    string my_note                    = 18 [json_name = "my_note"];
+    repeated FileRecord my_files      = 19 [json_name = "my_files"];
+    int64 my_submitted_at             = 20 [json_name = "my_submitted_at"]; // 0 = never submitted
 }
 
 message HomeworkTaskMemberStatus {
@@ -82,6 +87,10 @@ message HomeworkTaskMemberStatus {
     int64 done_at      = 4 [json_name = "done_at"];
     // Done after due_at, or not done and due_at has passed.
     bool late          = 5 [json_name = "late"];
+    // What the member handed in (staff only see this through GetTaskStats).
+    string note                  = 6 [json_name = "note"];
+    repeated FileRecord files    = 7 [json_name = "files"];
+    int64 submitted_at           = 8 [json_name = "submitted_at"]; // 0 = nothing submitted
 }
 
 // --- requests ---
@@ -193,6 +202,12 @@ message HomeworkGetTaskResponse {
 message HomeworkSetTaskStatusRequest {
     string task_id = 1 [json_name = "task_id"];
     bool done      = 2 [json_name = "done"];
+    // submit = true replaces the caller's submission with note + file_ids
+    // (both empty removes it); false leaves any submission as it is. A
+    // non-empty submission is pushed to the task author and class owner.
+    bool submit              = 3 [json_name = "submit"];
+    string note              = 4 [json_name = "note"];     // 0..2000 chars
+    repeated string file_ids = 5 [json_name = "file_ids"]; // file_store ids uploaded by the caller, max 10
 }
 message HomeworkSetTaskStatusResponse {
     HomeworkTask task = 1 [json_name = "task"];
