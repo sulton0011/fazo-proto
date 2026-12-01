@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Server-side polls and quizzes for 1:1 chats, groups and Global
+// communities (channels / groups). The poll itself lives in PollService; the
+// chat shows it through an ordinary message whose content carries the marker
+// "[fazo_poll:<poll_id>]" (CreatePollResponse.message_text), so the existing
+// message protos stay unchanged. See docs/api/poll.md.
+
+enum PollChatType {
+    POLL_CHAT_TYPE_UNSPECIFIED = 0;
+    POLL_CHAT_TYPE_DIRECT      = 1; // chat_id = the other user's id
+    POLL_CHAT_TYPE_GROUP       = 2; // chat_id = group id
+    POLL_CHAT_TYPE_COMMUNITY   = 3; // chat_id = Global channel / group post id
+}
+
+message PollOption {
+    int32 index   = 1 [json_name = "index"];
+    string text   = 2 [json_name = "text"];
+    int64 votes   = 3 [json_name = "votes"];
+    // Share of voters (0..100). Single choice: rounded so the sum is 100.
+    int32 percent = 4 [json_name = "percent"];
+    // The caller picked this option.
+    bool chosen   = 5 [json_name = "chosen"];
+    // Quiz right answer; only set once revealed (caller answered, poll
+    // closed, or caller is the creator).
+    bool correct  = 6 [json_name = "correct"];
+}
+
+message Poll {
+    string id                  = 1 [json_name = "id"];
+    PollChatType chat_type     = 2 [json_name = "chat_type"];
+    string chat_id             = 3 [json_name = "chat_id"];
+    string creator_id          = 4 [json_name = "creator_id"];
+    string question            = 5 [json_name = "question"];
+    repeated PollOption options = 6 [json_name = "options"];
+    bool anonymous             = 7 [json_name = "anonymous"];
+    bool multiple_choice       = 8 [json_name = "multiple_choice"];
+    bool quiz                  = 9 [json_name = "quiz"];
+    // Quiz explanation; empty until the answer is revealed.
+    string explanation         = 10 [json_name = "explanation"];
+    // Planned close time (unix s); 0 = no deadline.
+    int64 close_at             = 11 [json_name = "close_at"];
+    // When it was closed (creator or deadline); 0 while open.
+    int64 closed_at            = 12 [json_name = "closed_at"];
+    bool closed                = 13 [json_name = "closed"];
+    int64 created_at           = 14 [json_name = "created_at"];
+    // Distinct users who voted.
+    int64 total_voters         = 15 [json_name = "total_voters"];
+    // The caller has voted.
+    bool voted                 = 16 [json_name = "voted"];
+    // The caller may vote now (member, open, and for a quiz not yet answered).
+    bool can_vote              = 17 [json_name = "can_vote"];
+    // The caller may close it (creator, still open).
+    bool can_close             = 18 [json_name = "can_close"];
+    // Answer is shown (quiz: answered / closed / creator).
+    bool revealed              = 19 [json_name = "revealed"];
+}
+
+message PollVoter {
+    string user_id    = 1 [json_name = "user_id"];
+    string username   = 2 [json_name = "username"];
+    string full_name  = 3 [json_name = "full_name"];
+    string avatar_url = 4 [json_name = "avatar_url"];
+    int32 option_index = 5 [json_name = "option_index"];
+    int64 voted_at    = 6 [json_name = "voted_at"];
+}
+
+message CreatePollRequest {
+    PollChatType chat_type   = 1 [json_name = "chat_type"];
+    string chat_id           = 2 [json_name = "chat_id"];
+    string question          = 3 [json_name = "question"];      // 1..255 chars
+    repeated string options  = 4 [json_name = "options"];       // 2..12, each 1..100 chars, unique
+    // Default true when omitted.
+    optional bool anonymous  = 5 [json_name = "anonymous"];
+    bool multiple_choice     = 6 [json_name = "multiple_choice"]; // not with quiz
+    bool quiz                = 7 [json_name = "quiz"];
+    int32 correct_option     = 8 [json_name = "correct_option"];  // quiz only
+    string explanation       = 9 [json_name = "explanation"];     // quiz only, 0..200 chars
+    // Unix seconds, 0 = no deadline; must be 1 min .. 30 days ahead.
+    int64 close_at           = 10 [json_name = "close_at"];
+}
+message CreatePollResponse {
+    Poll poll           = 1 [json_name = "poll"];
+    // Content to send as the chat message (marker + readable fallback).
+    string message_text = 2 [json_name = "message_text"];
+}
+
+message GetPollRequest {
+    string poll_id = 1 [json_name = "poll_id"];
+}
+message GetPollResponse {
+    Poll poll = 1 [json_name = "poll"];
+}
+
+message GetPollsRequest {
+    repeated string poll_ids = 1 [json_name = "poll_ids"]; // max 50
+}
+message GetPollsResponse {
+    // Only the polls the caller can read; missing ids are left out.
+    repeated Poll polls = 1 [json_name = "polls"];
+}
+
+message VotePollRequest {
+    string poll_id               = 1 [json_name = "poll_id"];
+    repeated int32 option_indexes = 2 [json_name = "option_indexes"]; // 1 (or more for multiple choice)
+}
+message VotePollResponse {
+    Poll poll = 1 [json_name = "poll"];
+}
+
+message RetractPollVoteRequest {
+    string poll_id = 1 [json_name = "poll_id"];
+}
+message RetractPollVoteResponse {
+    Poll poll = 1 [json_name = "poll"];
+}
+
+message ClosePollRequest {
+    string poll_id = 1 [json_name = "poll_id"];
+}
+message ClosePollResponse {
+    Poll poll = 1 [json_name = "poll"];
+}
+
+message ListPollVotersRequest {
+    string poll_id              = 1 [json_name = "poll_id"];
+    // Omitted → voters of every option.
+    optional int32 option_index = 2 [json_name = "option_index"];
+    int32 offset                = 3 [json_name = "offset"];
+    int32 limit                 = 4 [json_name = "limit"]; // default 30, max 100
+}
+message ListPollVotersResponse {
+    repeated PollVoter voters = 1 [json_name = "voters"];
+    // Offset of the next page; 0 = no more.
+    int32 next_offset         = 2 [json_name = "next_offset"];
+}
