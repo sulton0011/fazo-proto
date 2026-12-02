@@ -50,6 +50,8 @@ message GroupMessage {
     bool is_pinned                 = 9 [json_name = "is_pinned"];
     int64 created_at               = 10 [json_name = "created_at"];
     repeated MediaMeta media_meta  = 11 [json_name = "media_meta"];  // media o'lchamlari; eski xabarlarda bo'sh
+    // Emoji reaksiyalar JSON obyekt satri: {"👍":["user_id",...]}; bo'sh = yo'q.
+    string reactions               = 12 [json_name = "reactions"];
 }
 
 // --- Group lifecycle & membership ---
@@ -184,6 +186,31 @@ message DeleteGroupMessageRequest {
 
 message DeleteGroupMessageResponse {}
 
+// ReactToGroupMessageRequest — guruh xabariga reaksiya (ReactToMessageRequest
+// bilan bir xil semantika). group_id ixtiyoriy: bo'sh bo'lsa xabardan olinadi.
+message ReactToGroupMessageRequest {
+    string id        = 1 [json_name = "id"];
+    string reactions = 2 [json_name = "reactions"];  // legacy agregat
+    string emoji     = 3 [json_name = "emoji"];
+    bool   remove    = 4 [json_name = "remove"];
+    string group_id  = 5 [json_name = "group_id"];
+}
+
+message ReactToGroupMessageResponse {
+    string reactions  = 1 [json_name = "reactions"];
+    string message_id = 2 [json_name = "message_id"];
+    string group_id   = 3 [json_name = "group_id"];
+}
+
+// GroupMessageReactionEvent — guruh xabari reaksiyalari o'zgardi.
+message GroupMessageReactionEvent {
+    string message_id = 1 [json_name = "message_id"];
+    string group_id   = 2 [json_name = "group_id"];
+    string user_id    = 3 [json_name = "user_id"];    // reaksiya qo'ygan/olgan a'zo
+    string emoji      = 4 [json_name = "emoji"];      // "" = olib tashlandi
+    string reactions  = 5 [json_name = "reactions"];  // to'liq agregat
+}
+
 message PinGroupMessageRequest {
     string group_id = 1 [json_name = "group_id"];
     string id       = 2 [json_name = "id"];
@@ -225,5 +252,6 @@ message GroupEvent {
         GroupMessagePinnedEvent  pinned       = 3;
         GroupMemberEvent         member_event = 4;
         ActivityEvent            activity     = 5 [json_name = "activity"];  // faqat want_activity=true bo'lsa
+        GroupMessageReactionEvent reaction    = 6 [json_name = "reaction"];
     }
 }

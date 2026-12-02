@@ -105,6 +105,15 @@ service GroupService {
         };
     }
 
+    // ReactToGroupMessage — guruh xabariga emoji reaksiya (faqat a'zolar).
+    // Guruhga GroupEvent.reaction yuboriladi.
+    rpc ReactToGroupMessage(ReactToGroupMessageRequest) returns (ReactToGroupMessageResponse) {
+        option (google.api.http) = {
+            post: "/v1/groups/{group_id}/messages/{id}/react"
+            body: "*"
+        };
+    }
+
     rpc PinGroupMessage(PinGroupMessageRequest) returns (PinGroupMessageResponse) {
         option (google.api.http) = {
             post: "/v1/groups/{group_id}/messages/{id}/pin"

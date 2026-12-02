@@ -42,6 +42,10 @@ message Message {
     string kind                         = 14 [json_name = "kind"];
     // Set for both job_application* kinds.
     JobApplicationCard job_application  = 15 [json_name = "job_application"];
+    // Emoji reactions as a JSON object string: {"👍":["user_id",...]}.
+    // One reaction per user. Empty when nobody reacted (and in chat list /
+    // stream "message" payloads, which do not load reactions).
+    string reactions                    = 16 [json_name = "reactions"];
 }
 
 // Chat card data of a job application (Message.job_application).
@@ -125,6 +129,37 @@ message DeleteMessageRequest {
 
 message DeleteMessageResponse {}
 
+// ReactToMessageRequest — 1:1 xabarga reaksiya qo'yish / olib tashlash.
+// Bitta foydalanuvchi bitta xabarga faqat bitta reaksiya qo'ya oladi.
+//   emoji != "" va remove=false → reaksiya qo'yiladi (eskisini almashtiradi)
+//   remove=true                → chaqiruvchining reaksiyasi olib tashlanadi
+//   emoji == "" va remove=false → legacy: `reactions` agregatidan chaqiruvchining
+//                                 emojisi olinadi (yo'q bo'lsa olib tashlanadi)
+message ReactToMessageRequest {
+    string id        = 1 [json_name = "id"];
+    // Legacy (eski ilovalar): butun agregat {"👍":["user_id",...]}; faqat
+    // chaqiruvchining yozuvi hisobga olinadi.
+    string reactions = 2 [json_name = "reactions"];
+    string emoji     = 3 [json_name = "emoji"];
+    bool   remove    = 4 [json_name = "remove"];
+}
+
+message ReactToMessageResponse {
+    // Yangilangan agregat: {"👍":["user_id",...]} ("{}" — reaksiya yo'q).
+    string reactions  = 1 [json_name = "reactions"];
+    string message_id = 2 [json_name = "message_id"];
+}
+
+// MessageReactionEvent — 1:1 xabar reaksiyalari o'zgardi (ikkala ishtirokchiga).
+message MessageReactionEvent {
+    string message_id   = 1 [json_name = "message_id"];
+    string sender_id    = 2 [json_name = "sender_id"];     // xabar muallifi
+    string recipient_id = 3 [json_name = "recipient_id"];  // xabar qabul qiluvchisi
+    string user_id      = 4 [json_name = "user_id"];       // reaksiya qo'ygan/olgan foydalanuvchi
+    string emoji        = 5 [json_name = "emoji"];         // yangi emoji; "" = olib tashlandi
+    string reactions    = 6 [json_name = "reactions"];     // to'liq agregat
+}
+
 message GetChatListRequest {}
 
 message GetChatListResponse {
@@ -201,6 +236,8 @@ message ChatEvent {
         PresenceEvent presence     = 6 [json_name = "presence"];
         // Faqat want_calls=true bilan ochilgan streamga keladi.
         CallSignal    call_signal  = 7 [json_name = "call_signal"];
+        // Xabar reaksiyalari o'zgardi.
+        MessageReactionEvent reaction = 8 [json_name = "reaction"];
     }
 }
 

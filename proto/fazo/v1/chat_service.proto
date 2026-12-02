@@ -34,6 +34,15 @@ service ChatService {
         };
     }
 
+    // ReactToMessage — xabarga emoji reaksiya qo'yish/olib tashlash (suhbat
+    // ishtirokchilari). Ikkala tomonga ChatEvent.reaction yuboriladi.
+    rpc ReactToMessage(ReactToMessageRequest) returns (ReactToMessageResponse) {
+        option (google.api.http) = {
+            post: "/v1/messages/{id}/react"
+            body: "*"
+        };
+    }
+
     rpc GetChatList(GetChatListRequest) returns (GetChatListResponse) {
         option (google.api.http) = {
             get: "/v1/chats"
