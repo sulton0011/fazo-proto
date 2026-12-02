@@ -266,6 +266,10 @@ message ChatListUpdate {
     // Qo'ng'iroq signali — faqat want_calls=true bilan ochilgan streamga keladi
     // (last_message bo'sh, unread_count 0 — presence event kabi).
     CallSignal    call_signal  = 6 [json_name = "call_signal"];
+    // chat_cleared — suhbat ikkala tomondan butunlay o'chirildi (ClearChat
+    // for_both): klient bu chatni ro'yxatdan olib tashlaydi va mahalliy
+    // tarixini tozalaydi. last_message bo'sh bo'ladi.
+    bool          chat_cleared = 7 [json_name = "chat_cleared"];
 }
 
 // StreamChatListRequest — filter yo'q, barcha chatlardan update keladi
