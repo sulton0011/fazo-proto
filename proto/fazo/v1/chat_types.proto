@@ -160,6 +160,18 @@ message MessageReactionEvent {
     string reactions    = 6 [json_name = "reactions"];     // to'liq agregat
 }
 
+// ClearChatRequest — contact_id bilan 1:1 suhbatni tozalash.
+// for_both=false: faqat chaqiruvchi yuborgan xabarlar;
+// for_both=true: ikkala tomon yuborgan barcha xabarlar.
+message ClearChatRequest {
+    string contact_id = 1 [json_name = "contact_id"];
+    bool   for_both   = 2 [json_name = "for_both"];
+}
+
+message ClearChatResponse {
+    int64 deleted_count = 1 [json_name = "deleted_count"];
+}
+
 message GetChatListRequest {}
 
 message GetChatListResponse {

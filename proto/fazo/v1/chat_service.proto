@@ -43,6 +43,16 @@ service ChatService {
         };
     }
 
+    // ClearChat — 1:1 suhbat tarixini o'chiradi: faqat o'zim yuborganlarni
+    // (for_both=false) yoki ikkala tomonnikini (for_both=true). Suhbatdoshga har
+    // bir o'chirilgan xabar uchun DeleteEvent yuboriladi.
+    rpc ClearChat(ClearChatRequest) returns (ClearChatResponse) {
+        option (google.api.http) = {
+            post: "/v1/chats/{contact_id}/clear"
+            body: "*"
+        };
+    }
+
     rpc GetChatList(GetChatListRequest) returns (GetChatListResponse) {
         option (google.api.http) = {
             get: "/v1/chats"
