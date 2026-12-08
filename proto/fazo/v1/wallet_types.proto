@@ -45,6 +45,8 @@ enum WalletTxKind {
     // Post boost bought (amount < 0; ref_id = boost id, note = package id).
     // Its unused part comes back as REFUND (ref_id = boost id).
     WALLET_TX_KIND_BOOST_POST = 15;
+    // Fazo AI message pack bought (amount < 0; ref_id = pack id).
+    WALLET_TX_KIND_BUY_AI_PACK = 16;
 }
 
 message Wallet {
@@ -382,6 +384,10 @@ enum WalletErrorReason {
     // GiftUsername of the caller's current (primary) username: switch the
     // primary first (FailedPrecondition).
     WALLET_ERROR_REASON_PRIMARY_USERNAME       = 16;
+    // AIChatService.SendMessage: today's free Fazo AI messages are used up
+    // and the caller has no bought AI credits (ResourceExhausted). Offer
+    // BuyAiPack or the offline AI.
+    WALLET_ERROR_REASON_AI_QUOTA_EXHAUSTED     = 17;
 }
 
 message WalletErrorDetail {
@@ -463,4 +469,50 @@ message BuyPremiumRequest {
 message BuyPremiumResponse {
     PremiumStatus status = 1 [json_name = "status"];
     Wallet wallet        = 2 [json_name = "wallet"];
+}
+
+// --- Fazo AI message packs ---
+
+message AiPack {
+    string id      = 1 [json_name = "id"];
+    // AI messages the pack adds (credits never expire).
+    int32 messages = 2 [json_name = "messages"];
+    // Zenit.
+    int64 price    = 3 [json_name = "price"];
+}
+
+message AiQuota {
+    // Free messages per UTC day.
+    int32 free_daily_limit = 1 [json_name = "free_daily_limit"];
+    int32 free_used_today  = 2 [json_name = "free_used_today"];
+    int32 free_left_today  = 3 [json_name = "free_left_today"];
+    // Bought messages left (used after the free ones).
+    int32 credits          = 4 [json_name = "credits"];
+    // Unix seconds of the next UTC midnight (free allowance resets).
+    int64 resets_at        = 5 [json_name = "resets_at"];
+}
+
+message ListAiPacksRequest {}
+
+message ListAiPacksResponse {
+    repeated AiPack packs = 1 [json_name = "packs"];
+}
+
+message GetAiQuotaRequest {}
+
+message GetAiQuotaResponse {
+    AiQuota quota = 1 [json_name = "quota"];
+}
+
+message BuyAiPackRequest {
+    string pack_id         = 1 [json_name = "pack_id"];
+    string wallet_token    = 2 [json_name = "wallet_token"];
+    // Client-generated, unique per purchase attempt; a retry with the same
+    // key returns the current quota instead of charging again.
+    string idempotency_key = 3 [json_name = "idempotency_key"];
+}
+
+message BuyAiPackResponse {
+    AiQuota quota = 1 [json_name = "quota"];
+    Wallet wallet = 2 [json_name = "wallet"];
 }
