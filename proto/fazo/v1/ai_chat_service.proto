@@ -41,4 +41,9 @@ service AIChatService {
 
     // SendMessage — Groq dan token-token oqim. ConnectRPC only (no gateway).
     rpc SendMessage(SendAIMessageRequest) returns (stream AIMessageChunk);
+
+    // Assist — bir martalik yordamchi (imlo tekshirish, so'z tarjimasi). Kunlik AI limitidan yechiladi.
+    rpc Assist(AssistRequest) returns (AssistResponse) {
+        option (google.api.http) = { post: "/v1/ai/assist" body: "*" };
+    }
 }

@@ -87,3 +87,25 @@ message AIMessageChunk {
     string message_id      = 4 [json_name = "message_id"];
     string finish_reason   = 5 [json_name = "finish_reason"];
 }
+
+// AssistTask — Assist RPC vazifasi.
+enum AssistTask {
+    ASSIST_TASK_UNSPECIFIED    = 0;
+    ASSIST_TASK_UZ_SPELLCHECK  = 1;  // o'zbekcha matn imlosini tuzatish; result = tuzatilgan matn (alifbo saqlanadi)
+    ASSIST_TASK_TRANSLATE_WORD = 2;  // so'z/ibora tarjimasi; json = {"word","translation","transcription","part_of_speech","example","example_translation"}
+    ASSIST_TASK_TRANSLATE_TEXT = 3;  // matn tarjimasi; result = tarjima
+}
+
+message AssistRequest {
+    AssistTask task        = 1 [json_name = "task"];
+    string     text        = 2 [json_name = "text"];         // ≤2000 belgi
+    string     target_lang = 3 [json_name = "target_lang"];  // "uz" (yangi lotin), "uz_cyrl", "ru", "en"... ; bo'sh = "uz"
+    string     context     = 4 [json_name = "context"];      // ixtiyoriy: so'z uchrashgan gap
+}
+
+message AssistResponse {
+    string result          = 1 [json_name = "result"];
+    string json            = 2 [json_name = "json"];             // TRANSLATE_WORD uchun tuzilgan javob
+    int32  free_remaining  = 3 [json_name = "free_remaining"];   // bugungi bepul xabarlar qoldig'i
+    int64  credits         = 4 [json_name = "credits"];          // sotib olingan AI kreditlar qoldig'i
+}

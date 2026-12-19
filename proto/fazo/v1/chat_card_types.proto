@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Chat kartalari: "Gap" (navbatli yig'im), hisobni bo'lish va qarz daftari.
+// Pulni Fazo ushlamaydi — faqat hisob yuritiladi. Chatda xabar matni "[fazo_card:<id>]".
+
+enum ChatCardKind {
+    CHAT_CARD_KIND_UNSPECIFIED = 0;
+    CHAT_CARD_KIND_GAP         = 1;  // navbatli yig'im: har davrda hamma `amount` to'laydi, navbatdagi a'zo oladi
+    CHAT_CARD_KIND_SPLIT       = 2;  // hisobni bo'lish: `amount` = umumiy summa, har a'zo `share` to'laydi `creator`ga
+    CHAT_CARD_KIND_DEBT        = 3;  // qarz: members[0] = qarz beruvchi, members[1] = qarzdor, `amount`
+}
+
+enum ChatCardStatus {
+    CHAT_CARD_STATUS_UNSPECIFIED     = 0;
+    CHAT_CARD_STATUS_OPEN            = 1;
+    CHAT_CARD_STATUS_PENDING_CONFIRM = 2;  // qarz: ikkinchi tomon hali tasdiqlamagan
+    CHAT_CARD_STATUS_SETTLED         = 3;  // qarz uzildi / split to'liq to'landi / gap tugadi
+    CHAT_CARD_STATUS_CANCELLED       = 4;
+}
+
+enum ChatCardPeriod {
+    CHAT_CARD_PERIOD_UNSPECIFIED = 0;
+    CHAT_CARD_PERIOD_WEEKLY      = 1;
+    CHAT_CARD_PERIOD_MONTHLY     = 2;
+}
+
+message ChatCardMember {
+    string                    user_id      = 1 [json_name = "user_id"];
+    string                    display_name = 2 [json_name = "display_name"];  // server to'ldiradi
+    string                    avatar_url   = 3 [json_name = "avatar_url"];    // server to'ldiradi
+    int64                     share        = 4 [json_name = "share"];         // split: shu a'zoning ulushi (so'm)
+    bool                      paid         = 5 [json_name = "paid"];          // joriy davr/kartada to'lagan
+    google.protobuf.Timestamp paid_at      = 6 [json_name = "paid_at"];
+    int32                     turn_order   = 7 [json_name = "turn_order"];    // gap: 0 dan navbat tartibi
+    bool                      received     = 8 [json_name = "received"];      // gap: o'z navbatida pulni olgan
+}
+
+message ChatCard {
+    string                    id          = 1  [json_name = "id"];
+    ChatCardKind              kind        = 2  [json_name = "kind"];
+    ChatCardStatus            status      = 3  [json_name = "status"];
+    string                    peer_id     = 4  [json_name = "peer_id"];     // DM kartasi: suhbatdosh (so'rovchi nuqtai nazaridan)
+    string                    group_id    = 5  [json_name = "group_id"];    // guruh kartasi
+    string                    creator_id  = 6  [json_name = "creator_id"];
+    string                    title       = 7  [json_name = "title"];
+    string                    note        = 8  [json_name = "note"];
+    int64                     amount      = 9  [json_name = "amount"];      // so'm (butun)
+    string                    currency    = 10 [json_name = "currency"];    // "UZS"
+    repeated ChatCardMember   members     = 11 [json_name = "members"];
+    int32                     round       = 12 [json_name = "round"];       // gap: joriy davr (0 dan)
+    ChatCardPeriod            period      = 13 [json_name = "period"];
+    google.protobuf.Timestamp due_at      = 14 [json_name = "due_at"];      // gap: joriy davr yig'im sanasi; qarz: qaytarish muddati
+    google.protobuf.Timestamp created_at  = 15 [json_name = "created_at"];
+    google.protobuf.Timestamp updated_at  = 16 [json_name = "updated_at"];
+    int64                     version     = 17 [json_name = "version"];     // har o'zgarishda +1
+}
+
+enum ChatCardAction {
+    CHAT_CARD_ACTION_UNSPECIFIED = 0;
+    CHAT_CARD_ACTION_MARK_PAID   = 1;  // a'zo o'zini, yaratuvchi istalgan a'zoni "to'ladi" deb belgilaydi (target_user_id)
+    CHAT_CARD_ACTION_UNMARK_PAID = 2;
+    CHAT_CARD_ACTION_NEXT_ROUND  = 3;  // gap, faqat yaratuvchi: navbatdagi olgan deb belgilanadi, davr +1, paid tozalanadi, due_at davrga suriladi
+    CHAT_CARD_ACTION_SHUFFLE     = 4;  // gap, faqat yaratuvchi, faqat round=0 va hech kim to'lamagan: navbatni qur'a bilan aralashtirish
+    CHAT_CARD_ACTION_CONFIRM     = 5;  // qarz: ikkinchi tomon tasdiqlaydi (PENDING_CONFIRM -> OPEN)
+    CHAT_CARD_ACTION_SETTLE      = 6;  // qarz: qarz beruvchi "qaytarildi" deydi -> SETTLED
+    CHAT_CARD_ACTION_CANCEL      = 7;  // yaratuvchi (qarzda: tasdiqlanmagan bo'lsa istalgan tomon)
+    CHAT_CARD_ACTION_REMIND      = 8;  // yaratuvchi/qarz beruvchi: to'lamaganlarga push eslatma (kartaga 6 soatda 1 marta)
+}
+
+message CreateChatCardRequest {
+    ChatCardKind              kind        = 1  [json_name = "kind"];
+    string                    peer_id     = 2  [json_name = "peer_id"];
+    string                    group_id    = 3  [json_name = "group_id"];
+    string                    title       = 4  [json_name = "title"];
+    string                    note        = 5  [json_name = "note"];
+    int64                     amount      = 6  [json_name = "amount"];
+    repeated ChatCardMember   members     = 7  [json_name = "members"];   // user_id (+split: share, +gap: turn_order). Qarz: [beruvchi, qarzdor] — yaratuvchi ulardan biri
+    ChatCardPeriod            period      = 8  [json_name = "period"];
+    google.protobuf.Timestamp due_at      = 9  [json_name = "due_at"];
+}
+message CreateChatCardResponse { ChatCard card = 1 [json_name = "card"]; }
+
+message GetChatCardsRequest  { repeated string ids = 1 [json_name = "ids"]; }   // ≤50
+message GetChatCardsResponse { repeated ChatCard cards = 1 [json_name = "cards"]; }
+
+message ApplyChatCardActionRequest {
+    string         card_id        = 1 [json_name = "card_id"];
+    ChatCardAction action         = 2 [json_name = "action"];
+    string         target_user_id = 3 [json_name = "target_user_id"];  // bo'sh = o'zim
+    int64          expected_version = 4 [json_name = "expected_version"];  // 0 = tekshirilmaydi
+}
+message ApplyChatCardActionResponse { ChatCard card = 1 [json_name = "card"]; }
+
+// Qarz daftari: menga tegishli ochiq DEBT/SPLIT kartalari va har bir odam bilan sof balans.
+message ListMyLedgerRequest  { bool include_settled = 1 [json_name = "include_settled"]; }
+message LedgerBalance {
+    string user_id      = 1 [json_name = "user_id"];
+    string display_name = 2 [json_name = "display_name"];
+    string avatar_url   = 3 [json_name = "avatar_url"];
+    int64  net          = 4 [json_name = "net"];   // >0: u menga qarz; <0: men unga qarzman
+}
+message ListMyLedgerResponse {
+    repeated ChatCard      cards    = 1 [json_name = "cards"];
+    repeated LedgerBalance balances = 2 [json_name = "balances"];
+    int64                  owed_to_me = 3 [json_name = "owed_to_me"];
+    int64                  i_owe      = 4 [json_name = "i_owe"];
+}

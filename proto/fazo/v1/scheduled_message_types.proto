@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Vaqt kapsulasi: xabar belgilangan vaqtda yetkaziladi (yuboruvchi nomidan, oddiy xabar sifatida).
+// Kapsula bo'lsa yetkazilgan matn boshiga server "[fazo_capsule:{\"w\":<yozilgan unix soniya>}]" qo'shadi.
+
+enum ScheduledMessageStatus {
+    SCHEDULED_MESSAGE_STATUS_UNSPECIFIED = 0;
+    SCHEDULED_MESSAGE_STATUS_PENDING     = 1;
+    SCHEDULED_MESSAGE_STATUS_DELIVERED   = 2;
+    SCHEDULED_MESSAGE_STATUS_CANCELLED   = 3;
+    SCHEDULED_MESSAGE_STATUS_FAILED      = 4;  // masalan, bloklangan yoki guruhdan chiqqan
+}
+
+message ScheduledMessage {
+    string                    id           = 1  [json_name = "id"];
+    string                    peer_id      = 2  [json_name = "peer_id"];
+    string                    group_id     = 3  [json_name = "group_id"];
+    string                    content      = 4  [json_name = "content"];   // ≤4000 belgi
+    bool                      capsule      = 5  [json_name = "capsule"];
+    google.protobuf.Timestamp deliver_at   = 6  [json_name = "deliver_at"];
+    ScheduledMessageStatus    status       = 7  [json_name = "status"];
+    google.protobuf.Timestamp created_at   = 8  [json_name = "created_at"];
+    string                    delivered_message_id = 9 [json_name = "delivered_message_id"];
+    string                    peer_name    = 10 [json_name = "peer_name"];  // server to'ldiradi (ro'yxat uchun)
+}
+
+message ScheduleMessageRequest {
+    string                    peer_id    = 1 [json_name = "peer_id"];
+    string                    group_id   = 2 [json_name = "group_id"];
+    string                    content    = 3 [json_name = "content"];
+    bool                      capsule    = 4 [json_name = "capsule"];
+    google.protobuf.Timestamp deliver_at = 5 [json_name = "deliver_at"];  // ≥ hozir+1 daqiqa, ≤ hozir+10 yil
+}
+message ScheduleMessageResponse { ScheduledMessage message = 1 [json_name = "message"]; }
+
+message ListScheduledMessagesRequest {
+    string peer_id  = 1 [json_name = "peer_id"];   // bo'sh + group_id bo'sh = hammasi
+    string group_id = 2 [json_name = "group_id"];
+    bool   include_done = 3 [json_name = "include_done"];
+}
+message ListScheduledMessagesResponse { repeated ScheduledMessage messages = 1 [json_name = "messages"]; }
+
+message CancelScheduledMessageRequest  { string id = 1 [json_name = "id"]; }
+message CancelScheduledMessageResponse {}
+
+// "Darsdaman" avto-javob: jadval oynalarida kelgan DM ga avtomatik javob.
+message AutoReplyWindow {
+    int32 weekday      = 1 [json_name = "weekday"];       // 1=Dushanba … 7=Yakshanba
+    int32 start_minute = 2 [json_name = "start_minute"];  // kun boshidan daqiqa, 0..1439
+    int32 end_minute   = 3 [json_name = "end_minute"];    // start dan katta, ≤1440
+    string label       = 4 [json_name = "label"];         // masalan "Matematika"
+}
+
+message AutoReplySettings {
+    bool                      enabled      = 1 [json_name = "enabled"];       // jadval yoqilgan
+    string                    message      = 2 [json_name = "message"];       // ≤300 belgi; {end} -> oyna tugash vaqti "14:00", {label} -> dars nomi
+    repeated AutoReplyWindow  windows      = 3 [json_name = "windows"];       // ≤40
+    string                    timezone     = 4 [json_name = "timezone"];      // IANA, bo'sh = Asia/Tashkent
+    google.protobuf.Timestamp manual_until = 5 [json_name = "manual_until"];  // qo'lda "band" rejimi shu vaqtgacha (jadvaldan mustaqil)
+    bool                      contacts_only = 6 [json_name = "contacts_only"]; // faqat kontaktlarimga javob
+}
+
+message GetAutoReplyRequest  {}
+message GetAutoReplyResponse {
+    AutoReplySettings settings = 1 [json_name = "settings"];
+    bool              active_now = 2 [json_name = "active_now"];
+}
+message SetAutoReplyRequest  { AutoReplySettings settings = 1 [json_name = "settings"]; }
+message SetAutoReplyResponse { AutoReplySettings settings = 1 [json_name = "settings"]; bool active_now = 2 [json_name = "active_now"]; }

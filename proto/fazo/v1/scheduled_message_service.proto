@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/scheduled_message_types.proto";
+import "google/api/annotations.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Vaqt kapsulasi / rejalashtirilgan xabarlar va "Darsdaman" avto-javob.
+service ScheduledMessageService {
+    rpc ScheduleMessage(ScheduleMessageRequest) returns (ScheduleMessageResponse) {
+        option (google.api.http) = { post: "/v1/scheduled-messages" body: "*" };
+    }
+    rpc ListScheduledMessages(ListScheduledMessagesRequest) returns (ListScheduledMessagesResponse) {
+        option (google.api.http) = { get: "/v1/scheduled-messages" };
+    }
+    rpc CancelScheduledMessage(CancelScheduledMessageRequest) returns (CancelScheduledMessageResponse) {
+        option (google.api.http) = { post: "/v1/scheduled-messages/{id}/cancel" body: "*" };
+    }
+    rpc GetAutoReply(GetAutoReplyRequest) returns (GetAutoReplyResponse) {
+        option (google.api.http) = { get: "/v1/auto-reply" };
+    }
+    rpc SetAutoReply(SetAutoReplyRequest) returns (SetAutoReplyResponse) {
+        option (google.api.http) = { put: "/v1/auto-reply" body: "*" };
+    }
+}

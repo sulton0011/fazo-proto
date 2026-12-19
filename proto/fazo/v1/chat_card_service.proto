@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package fazo.v1;
+
+import "fazo/v1/chat_card_types.proto";
+import "google/api/annotations.proto";
+
+option go_package = "fazo-service/gen/fazo/v1;fazov1";
+
+// Gap / hisobni bo'lish / qarz kartalari. Faqat chat a'zolari o'qiydi va o'zgartiradi.
+service ChatCardService {
+    rpc CreateChatCard(CreateChatCardRequest) returns (CreateChatCardResponse) {
+        option (google.api.http) = { post: "/v1/chat-cards" body: "*" };
+    }
+    rpc GetChatCards(GetChatCardsRequest) returns (GetChatCardsResponse) {
+        option (google.api.http) = { post: "/v1/chat-cards/batch" body: "*" };
+    }
+    rpc ApplyChatCardAction(ApplyChatCardActionRequest) returns (ApplyChatCardActionResponse) {
+        option (google.api.http) = { post: "/v1/chat-cards/{card_id}/action" body: "*" };
+    }
+    rpc ListMyLedger(ListMyLedgerRequest) returns (ListMyLedgerResponse) {
+        option (google.api.http) = { get: "/v1/chat-cards/ledger" };
+    }
+}
